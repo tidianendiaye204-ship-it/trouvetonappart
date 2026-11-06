@@ -1,0 +1,112 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(30px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleUp {
+  0% { opacity: 0; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+
+@theme {
+  /* Noir Titane (Apple Dark Gray) pour les textes principaux et boutons forts */
+  --color-indigo-principal: #1D1D1F; 
+  /* Or Discret pour l'accentuation premium */
+  --color-safran-accent: #B59A5A; 
+  /* Blanc Platine pour les fonds et la respiration */
+  --color-sable-fond: #F5F5F7; 
+  /* Noir Profond */
+  --color-quasi-noir: #0A0A0A; 
+  /* Gris Silicium pour les métadonnées et textes secondaires */
+  --color-ardoise-gris: #86868B; 
+  /* Vert émeraude adouci pour les succès */
+  --color-emeraude: #34C759; 
+
+  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --animate-fade-up: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-fade-up-slow: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-scale-up: scaleUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-scale-up-slow: scaleUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  /* Ombres Apple-like : très diffuses et douces */
+  --shadow-premium: 0 20px 40px -8px rgba(0, 0, 0, 0.04), 0 8px 16px -6px rgba(0, 0, 0, 0.02);
+  --shadow-premium-hover: 0 30px 60px -10px rgba(0, 0, 0, 0.08), 0 12px 24px -8px rgba(0, 0, 0, 0.04);
+}
+
+/* Utilitaires pour les délais d'animation Tailwind v4 */
+@utility delay-100 { animation-delay: 100ms; }
+@utility delay-200 { animation-delay: 200ms; }
+@utility delay-300 { animation-delay: 300ms; }
+@utility delay-500 { animation-delay: 500ms; }
+@utility fill-mode-both { animation-fill-mode: both; }
+
+/* Utilitaires de Glassmorphism Premium */
+@utility glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+@utility glass-dark {
+  background: rgba(29, 29, 31, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Base Body Style */
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-sable-fond);
+  color: var(--color-indigo-principal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Leaflet Customizations for a Premium look */
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem !important;
+  box-shadow: 0 20px 40px -8px rgb(0 0 0 / 0.18), 0 8px 16px -6px rgb(0 0 0 / 0.1) !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  max-width: min(280px, calc(100vw - 32px)) !important;
+}
+.leaflet-popup-content {
+  margin: 0 !important;
+  line-height: normal !important;
+  width: auto !important;
+}
+.leaflet-popup-tip-container {
+  display: none !important;
+}
+.leaflet-container {
+  font-family: inherit;
+}
+/* Empêche le popup de déborder sur mobile */
+.leaflet-popup {
+  max-width: calc(100vw - 32px) !important;
+}
+/* Hover sur les marqueurs photo */
+.map-marker-photo {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.leaflet-marker-icon:hover .map-marker-photo {
+  transform: scale(1.08);
+}
