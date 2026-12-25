@@ -198,7 +198,7 @@ export default function BoutonInstallation() {
                   </div>
 
                   <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-                    <span className="text-lg">⚠️</span>
+                    <span className="text-xs font-black px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">Info</span>
                     <p className="text-xs text-amber-800 font-medium">
                       Nécessite <span className="font-black">Safari</span> — pas Chrome ni Firefox sur iPhone.
                     </p>

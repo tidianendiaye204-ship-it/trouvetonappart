@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Edit, ExternalLink, Home, Phone } from 'lucide-react'
+import { Edit, ExternalLink, Home, Phone, Star } from 'lucide-react'
 import BoutonSupprimerBien from './BoutonSupprimerBien'
+import BoutonPartageStatutProprio from './BoutonPartageStatutProprio'
 import { Bien } from '@/types'
 
 export default function CarteBienAdmin({ bien }: { bien: Bien }) {
@@ -93,6 +94,9 @@ export default function CarteBienAdmin({ bien }: { bien: Bien }) {
                     <BoutonSupprimerBien id={bien.id} />
                 </div>
 
+                {/* Partage Statut WhatsApp / Diffusion en 1 clic */}
+                <BoutonPartageStatutProprio bien={bien} />
+
                 {/* Contact Direct */}
                 {(bien.telephone || bien.whatsapp) && (
                     <div className="flex gap-2 pt-3 mt-3 border-t border-ardoise-gris/10">
@@ -108,7 +112,10 @@ export default function CarteBienAdmin({ bien }: { bien: Bien }) {
                 <div className="mt-3 pt-3 border-t border-ardoise-gris/10">
                     {estSponsorise ? (
                         <div className="flex items-center justify-between text-sm bg-safran-accent/10 px-3 py-2 rounded-xl">
-                            <span className="font-bold text-quasi-noir flex items-center gap-1 text-xs">🌟 Annonce mise en avant</span>
+                            <span className="font-bold text-quasi-noir flex items-center gap-1.5 text-xs">
+                                <Star className="w-3.5 h-3.5 fill-safran-accent text-safran-accent" />
+                                Annonce mise en avant
+                            </span>
                             <span className="text-[11px] font-medium text-ardoise-gris">Jusqu&apos;au {new Date(bien.sponsorise_jusqu_a!).toLocaleDateString('fr-FR')}</span>
                         </div>
                     ) : (
@@ -116,7 +123,8 @@ export default function CarteBienAdmin({ bien }: { bien: Bien }) {
                             href={`/mes-annonces/${bien.id}/sponsoriser`}
                             className="w-full flex items-center justify-center gap-2 bg-safran-accent/90 hover:bg-safran-accent text-quasi-noir rounded-xl py-2.5 text-xs font-bold shadow-sm transition-all"
                         >
-                            <span>⭐</span> Afficher en 1ère page (Booster)
+                            <Star className="w-3.5 h-3.5" />
+                            Afficher en 1ère page (Booster)
                         </Link>
                     )}
                 </div>

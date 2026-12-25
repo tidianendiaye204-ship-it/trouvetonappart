@@ -166,7 +166,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
             {planResult.telephone && (
               <a
                 href={`https://wa.me/${normalizeSenegalPhone(planResult.telephone).waNumber}?text=${encodeURIComponent(
-                  `Bonjour ${planResult.nom} 👋\n\nVotre forfait *${planResult.planDisplay}* est maintenant actif sur TrouveTonAppart ! Vous pouvez publier et gérer vos maisons dès maintenant : ${typeof window !== 'undefined' ? window.location.origin : ''}/mes-annonces`
+                  `Bonjour ${planResult.nom},\n\nVotre forfait *${planResult.planDisplay}* est maintenant actif sur TrouveTonAppart. Vous pouvez publier et gérer vos maisons dès maintenant : ${typeof window !== 'undefined' ? window.location.origin : ''}/mes-annonces`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -205,7 +205,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
             {resetResult.telephone && (
               <a
                 href={`https://wa.me/${normalizeSenegalPhone(resetResult.telephone).waNumber}?text=${encodeURIComponent(
-                  `Bonjour ${resetResult.nom}, votre mot de passe sur TrouveTonAppart a été réinitialisé.\n\n📱 Numéro : ${resetResult.telephone}\n🔑 Nouveau mot de passe : ${resetResult.newPass}\n\nVous pouvez vous connecter ici : ${typeof window !== 'undefined' ? window.location.origin : ''}/login`
+                  `Bonjour ${resetResult.nom}, votre mot de passe sur TrouveTonAppart a été réinitialisé.\n\nNuméro : ${resetResult.telephone}\nNouveau mot de passe : ${resetResult.newPass}\n\nVous pouvez vous connecter ici : ${typeof window !== 'undefined' ? window.location.origin : ''}/login`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

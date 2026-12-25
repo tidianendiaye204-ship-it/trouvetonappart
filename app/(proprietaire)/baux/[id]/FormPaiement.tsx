@@ -121,9 +121,9 @@ export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string,
         <div>
           <label className="block text-xs font-bold text-quasi-noir mb-1.5">État du paiement</label>
           <select name="statut" defaultValue="paye" className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl text-sm focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all font-bold">
-            <option value="paye">✅ Payé (Argent reçu)</option>
-            <option value="en_attente">⏳ Pas encore payé</option>
-            <option value="en_retard">⚠️ En retard</option>
+            <option value="paye">Payé (Argent reçu)</option>
+            <option value="en_attente">Pas encore payé</option>
+            <option value="en_retard">En retard</option>
           </select>
         </div>
 

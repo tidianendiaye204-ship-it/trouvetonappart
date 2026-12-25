@@ -58,9 +58,16 @@ export default async function BailDetailsPage({ params }: { params: Promise<{ id
         <div className="p-6 md:p-8 border-b border-ardoise-gris/10 bg-sable-fond/50 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
           <div>
             <h1 className="font-display text-2xl font-black text-quasi-noir mb-1">Détails du Contrat de Location</h1>
-            <p className="text-indigo-principal font-bold text-lg">🏠 {bail.biens?.titre}</p>
+            <p className="text-indigo-principal font-bold text-lg">{bail.biens?.titre}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/baux/${bail.id}/contrat`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-principal text-white hover:bg-indigo-800 text-xs font-black shadow-xs transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Contrat officiel (PDF)
+            </Link>
             <span className={`px-4 py-2 text-xs font-bold rounded-full ${
               bail.statut === 'actif' ? 'bg-emeraude/15 text-emeraude' : 
               bail.statut === 'termine' ? 'bg-ardoise-gris/10 text-ardoise-gris' : 'bg-red-100 text-red-600'
@@ -75,9 +82,9 @@ export default async function BailDetailsPage({ params }: { params: Promise<{ id
           <div>
             <h3 className="text-xs font-bold text-ardoise-gris uppercase tracking-wider mb-3">Locataire</h3>
             <div className="bg-sable-fond p-5 rounded-2xl border border-ardoise-gris/10">
-              <p className="font-black text-quasi-noir text-lg">👤 {bail.locataires?.prenom} {bail.locataires?.nom}</p>
-              <p className="text-quasi-noir font-medium mt-2">📞 {bail.locataires?.telephone}</p>
-              {bail.locataires?.email && <p className="text-ardoise-gris text-sm mt-1">✉️ {bail.locataires?.email}</p>}
+              <p className="font-black text-quasi-noir text-lg">{bail.locataires?.prenom} {bail.locataires?.nom}</p>
+              <p className="text-quasi-noir font-medium mt-2">Tél. : {bail.locataires?.telephone}</p>
+              {bail.locataires?.email && <p className="text-ardoise-gris text-sm mt-1">Email : {bail.locataires?.email}</p>}
             </div>
           </div>
           
@@ -118,7 +125,7 @@ export default async function BailDetailsPage({ params }: { params: Promise<{ id
                     <div>
                       <h4 className="font-black text-quasi-noir text-lg">{formatMois(paiement.mois)} {paiement.annee}</h4>
                       <p className="text-xs font-medium text-ardoise-gris">
-                        {paiement.statut === 'paye' && paiement.date_paiement ? `✅ Payé le ${new Date(paiement.date_paiement).toLocaleDateString('fr-FR')}` : '⏳ En attente du règlement'}
+                        {paiement.statut === 'paye' && paiement.date_paiement ? `Payé le ${new Date(paiement.date_paiement).toLocaleDateString('fr-FR')}` : 'En attente du règlement'}
                       </p>
                     </div>
                   </div>

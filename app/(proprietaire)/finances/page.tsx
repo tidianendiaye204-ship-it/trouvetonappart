@@ -246,7 +246,7 @@ export default async function FinancesPage() {
                         {paiement.baux.biens.titre}
                       </Link>
                       <p className="text-xs text-ardoise-gris mt-0.5">
-                        👤 {paiement.baux.locataires.prenom} {paiement.baux.locataires.nom}
+                        Locataire : {paiement.baux.locataires.prenom} {paiement.baux.locataires.nom}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
@@ -339,7 +339,7 @@ export default async function FinancesPage() {
                           {paiement.baux.biens.titre}
                         </Link>
                         <span className="text-xs font-medium text-quasi-noir">
-                          👤 {paiement.baux.locataires.prenom} {paiement.baux.locataires.nom}
+                          {paiement.baux.locataires.prenom} {paiement.baux.locataires.nom}
                         </span>
                       </td>
                       <td className="p-4 font-black text-quasi-noir">

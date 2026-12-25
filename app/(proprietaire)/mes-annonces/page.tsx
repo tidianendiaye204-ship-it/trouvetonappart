@@ -37,7 +37,7 @@ export default async function MesAnnoncesPage() {
   const maxBiens = planActuel.maxBiens
   const progressPercent = maxBiens > 0 ? Math.min(100, Math.round((totalBiens / maxBiens) * 100)) : 30
 
-  const waUpgradeMessage = `Bonjour Admin TrouveTonAppart 👋\n\nMon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}) utilise actuellement ${totalBiens}/${maxBiens} biens.\nJe souhaite passer à l'abonnement mensuel *Propriétaire (10 biens - 15 000 FCFA/mois)* par Wave ou Orange Money.`
+  const waUpgradeMessage = `Bonjour Admin TrouveTonAppart,\n\nMon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}) utilise actuellement ${totalBiens}/${maxBiens} biens.\nJe souhaite passer à l'abonnement mensuel *Propriétaire (10 biens - 15 000 FCFA/mois)* par Wave ou Orange Money.`
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">

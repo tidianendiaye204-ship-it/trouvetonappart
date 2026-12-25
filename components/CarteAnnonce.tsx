@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { MapPin, Home, Sparkles, CheckCircle2, BedDouble, Maximize2, ArrowUpRight } from 'lucide-react'
+import { MapPin, Sparkles, CheckCircle2, BedDouble, Maximize2, ArrowUpRight } from 'lucide-react'
 
 import { Bien } from '@/types'
 import BoutonFavori from './BoutonFavori'
 import StatutBienBadge from './StatutBienBadge'
+import { getFallbackImageForType } from '@/lib/data/demoBiens'
 
 export default function CarteAnnonce({ bien }: { bien: Bien }) {
   const estSponsorise = bien.sponsorise_jusqu_a ? new Date(bien.sponsorise_jusqu_a) > new Date() : false
@@ -18,9 +19,9 @@ export default function CarteAnnonce({ bien }: { bien: Bien }) {
 
   return (
     <div
-      className={`flex flex-col h-full rounded-3xl overflow-hidden hover:shadow-(--shadow-premium-hover) hover:-translate-y-1 transition-all duration-300 group relative bg-white ${
+      className={`flex flex-col h-full rounded-3xl overflow-hidden hover:shadow-(--shadow-premium-hover) hover:-translate-y-1.5 transition-all duration-400 ease-out group relative bg-white ${
         estSponsorise
-          ? 'ring-2 ring-safran-accent shadow-lg shadow-safran-accent/10'
+          ? 'ring-2 ring-safran-accent shadow-lg shadow-safran-accent/15'
           : 'border border-slate-200/80 shadow-(--shadow-premium)'
       }`}
     >
@@ -30,27 +31,20 @@ export default function CarteAnnonce({ bien }: { bien: Bien }) {
 
       {/* Zone Photo */}
       <div className="relative aspect-16/11 w-full bg-sable-fond overflow-hidden">
-        {bien.image_principale ? (
-          <Image
-            src={bien.image_principale}
-            alt={bien.titre}
-            fill
-            className="object-cover transition-transform duration-700 group-hover:scale-108"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-linear-to-br from-indigo-50/60 to-slate-100 flex flex-col items-center justify-center text-ardoise-gris/50">
-            <Home className="w-11 h-11 mb-2 text-indigo-principal/30" />
-            <span className="text-xs font-bold uppercase tracking-wider">Photo bientôt disponible</span>
-          </div>
-        )}
+        <Image
+          src={bien.image_principale || getFallbackImageForType(bien.type)}
+          alt={bien.titre}
+          fill
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+        />
 
-        {/* Dégradé pour lisibilité des badges */}
-        <div className="absolute inset-0 bg-linear-to-b from-quasi-noir/35 via-transparent to-quasi-noir/65 pointer-events-none" />
+        {/* Dégradé cinématique */}
+        <div className="absolute inset-0 bg-linear-to-b from-quasi-noir/35 via-transparent to-quasi-noir/70 pointer-events-none" />
 
         {/* Badges du haut */}
         <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1.5 z-10 pr-10">
           {estSponsorise && (
-            <span className="bg-safran-accent text-quasi-noir px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1">
+            <span className="bg-safran-accent text-quasi-noir px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-md flex items-center gap-1 animate-pulse-gold">
               <Sparkles className="w-3 h-3" /> En 1ère page
             </span>
           )}
@@ -63,6 +57,11 @@ export default function CarteAnnonce({ bien }: { bien: Bien }) {
           >
             {bien.transaction === 'location' ? 'À Louer' : 'À Vendre'}
           </span>
+          {bien.est_exemple && (
+            <span className="bg-white/92 backdrop-blur-md text-indigo-principal px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-xs">
+              Exemple
+            </span>
+          )}
         </div>
 
         {/* Bouton Favori */}
@@ -124,7 +123,7 @@ export default function CarteAnnonce({ bien }: { bien: Bien }) {
           </div>
         )}
 
-        {/* Pied de carte : Prix en FCFA + Bouton */}
+        {/* Pied de carte : Prix en FCFA + Bouton animé */}
         <div className="flex items-end justify-between pt-3.5 border-t border-slate-100 mt-auto">
           <div>
             <p className="text-[10px] text-ardoise-gris uppercase font-bold tracking-wider mb-0.5">
@@ -135,8 +134,9 @@ export default function CarteAnnonce({ bien }: { bien: Bien }) {
               <span className="text-xs font-black text-quasi-noir">FCFA</span>
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-black text-indigo-principal bg-indigo-50 px-3.5 py-2 rounded-xl group-hover:bg-indigo-principal group-hover:text-white transition-all">
-            Voir <ArrowUpRight className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1 text-xs font-black text-indigo-principal bg-indigo-50 px-3.5 py-2 rounded-xl group-hover:bg-indigo-principal group-hover:text-white transition-all duration-300">
+            Découvrir{' '}
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </span>
         </div>
       </div>

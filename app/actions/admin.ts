@@ -261,3 +261,234 @@ export async function reinitialiserMotDePasseUtilisateur(userId: string, nouveau
     return { success: false, error: err instanceof Error ? err.message : String(err) }
   }
 }
+
+export async function attribuerBienProprietaire(bienId: string, nouveauProprietaireId: string) {
+  try {
+    if (!bienId || !nouveauProprietaireId) {
+      return { success: false, error: 'Identifiant du bien ou du propriétaire manquant.' }
+    }
+
+    const supabase = await createClient()
+    const adminId = await assertAdmin(supabase)
+
+    let dbClient: SupabaseClient = supabase
+    try {
+      if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        dbClient = createAdminClient()
+      }
+    } catch {
+      dbClient = supabase
+    }
+
+    const { data: targetProfile, error: profError } = await dbClient
+      .from('profiles')
+      .select('id, nom, telephone, is_verified')
+      .eq('id', nouveauProprietaireId)
+      .single()
+
+    if (profError || !targetProfile) {
+      return { success: false, error: 'Propriétaire cible introuvable.' }
+    }
+
+    const { error } = await dbClient
+      .from('biens')
+      .update({ proprietaire_id: nouveauProprietaireId })
+      .eq('id', bienId)
+
+    if (error) throw error
+
+    await logAdminAction(supabase, adminId, 'attribuer_bien_proprietaire', bienId, {
+      nouveauProprietaireId,
+      nomProprietaire: targetProfile.nom,
+    })
+
+    revalidatePath('/admin/annonces')
+    revalidatePath('/mes-annonces')
+    revalidatePath(`/annonce/${bienId}`)
+    revalidatePath('/recherche')
+
+    return {
+      success: true,
+      proprietaire: {
+        nom: targetProfile.nom,
+        telephone: targetProfile.telephone,
+        is_verified: targetProfile.is_verified,
+      },
+    }
+  } catch (err: unknown) {
+    console.error('Erreur attribuerBienProprietaire:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+function getPrivilegedDbClient(fallback: SupabaseClient): SupabaseClient {
+  try {
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return createAdminClient()
+    }
+  } catch {
+    // Fallback to authenticated session client
+  }
+  return fallback
+}
+
+export async function supprimerBienAdmin(bienId: string) {
+  try {
+    const supabase = await createClient()
+    const adminId = await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    const { data: targetBien } = await db
+      .from('biens')
+      .select('titre, proprietaire_id')
+      .eq('id', bienId)
+      .single()
+
+    await db.from('biens_images').delete().eq('bien_id', bienId)
+
+    const { error } = await db.from('biens').delete().eq('id', bienId)
+
+    if (error) {
+      if (error.code === '23503') {
+        return {
+          success: false,
+          error:
+            'Impossible de supprimer cette annonce car un contrat de location (bail) actif y est rattaché. Supprimez d’abord le bail concerné.',
+        }
+      }
+      throw error
+    }
+
+    await logAdminAction(supabase, adminId, 'supprimer_bien_admin', bienId, {
+      titre: targetBien?.titre || '',
+      proprietaire_id: targetBien?.proprietaire_id || null,
+    })
+
+    revalidatePath('/admin/annonces')
+    revalidatePath('/mes-annonces')
+    revalidatePath('/recherche')
+    revalidatePath('/')
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur supprimerBienAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+export async function supprimerBiensGroupesAdmin(bienIds: string[]) {
+  try {
+    if (!bienIds || bienIds.length === 0) {
+      return { success: false, error: 'Aucune annonce sélectionnée.' }
+    }
+
+    const supabase = await createClient()
+    const adminId = await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    await db.from('biens_images').delete().in('bien_id', bienIds)
+
+    const { error } = await db.from('biens').delete().in('id', bienIds)
+    if (error) {
+      if (error.code === '23503') {
+        return {
+          success: false,
+          error:
+            'Certaines annonces sélectionnées sont liées à un contrat de location (bail) et ne peuvent pas être supprimées directement.',
+        }
+      }
+      throw error
+    }
+
+    await logAdminAction(supabase, adminId, 'supprimer_biens_groupes_admin', null, { bienIds })
+
+    revalidatePath('/admin/annonces')
+    revalidatePath('/mes-annonces')
+    revalidatePath('/recherche')
+    revalidatePath('/')
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur supprimerBiensGroupesAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+export async function modifierBienAdmin(bienId: string, payload: Record<string, unknown>) {
+  try {
+    const supabase = await createClient()
+    const adminId = await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    const { error } = await db.from('biens').update(payload).eq('id', bienId)
+    if (error) throw error
+
+    await logAdminAction(supabase, adminId, 'modifier_bien_admin', bienId, {
+      titre: payload.titre,
+    })
+
+    revalidatePath('/admin/annonces')
+    revalidatePath('/mes-annonces')
+    revalidatePath(`/annonce/${bienId}`)
+    revalidatePath('/recherche')
+    revalidatePath('/')
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur modifierBienAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+export async function supprimerImageBienAdmin(imageId: string) {
+  try {
+    const supabase = await createClient()
+    await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    const { error } = await db.from('biens_images').delete().eq('id', imageId)
+    if (error) throw error
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur supprimerImageBienAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+export async function ajouterImageBienAdmin(bienId: string, url: string, ordre: number) {
+  try {
+    const supabase = await createClient()
+    await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    const { error } = await db.from('biens_images').insert({
+      bien_id: bienId,
+      url,
+      ordre,
+    })
+    if (error) throw error
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur ajouterImageBienAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+export async function reordonnerImagesBienAdmin(items: { id: string; ordre: number }[]) {
+  try {
+    const supabase = await createClient()
+    await assertAdmin(supabase)
+    const db = getPrivilegedDbClient(supabase)
+
+    await Promise.all(
+      items.map((item) => db.from('biens_images').update({ ordre: item.ordre }).eq('id', item.id))
+    )
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Erreur reordonnerImagesBienAdmin:', err)
+    return { success: false, error: err instanceof Error ? err.message : String(err) }
+  }
+}

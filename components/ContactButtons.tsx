@@ -18,7 +18,9 @@ export default function ContactButtons({ bienId, titre, telephone, whatsapp }: C
     if (loadingType) return
     setLoadingType(type)
 
-    await logQuickContact(bienId, type).catch(console.error)
+    if (!bienId.startsWith('demo-')) {
+      await logQuickContact(bienId, type).catch(console.error)
+    }
 
     window.open(url, '_blank', 'noopener,noreferrer')
     

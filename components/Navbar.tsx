@@ -3,117 +3,101 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import BoutonNavFavoris from './BoutonNavFavoris'
 import NotificationBell from './NotificationBell'
-import { PlusCircle, Search, LayoutDashboard, Shield, UserCheck } from 'lucide-react'
+import NavbarAccountMenu from './NavbarAccountMenu'
+import { Plus } from 'lucide-react'
 
 export default async function Navbar() {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   let isAdmin = false
+  let nomUtilisateur: string | null = null
   if (user) {
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, nom')
+      .eq('id', user.id)
+      .single()
     isAdmin = profile?.role === 'admin'
+    nomUtilisateur = profile?.nom || null
   }
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-white/92 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_2px_20px_-4px_rgba(15,23,42,0.05)] transition-all duration-300">
-      {/* Fine bande tricolore / accent en haut pour l'identité Sénégal & marque */}
-      <div className="h-1 w-full bg-linear-to-r from-indigo-principal via-safran-accent to-emeraude" />
+    <nav className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-xl border-b border-slate-200/75 shadow-[0_1px_16px_-4px_rgba(15,23,42,0.05)]">
+      {/* Fine ligne signature en haut */}
+      <div className="h-0.75 w-full bg-linear-to-r from-indigo-principal via-safran-accent to-emeraude" />
 
-      <div className="max-w-7xl mx-auto flex h-18 sm:h-20 items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Logo officiel */}
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+      <div className="max-w-7xl mx-auto flex h-18 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* 1. Logo bien lisible et jamais écrasé */}
+        <Link href="/" className="flex items-center shrink-0 group">
           <Image
             src="/logo.jpg"
             alt="TrouveTonAppart Sénégal"
-            width={190}
-            height={44}
+            width={185}
+            height={42}
             priority
-            className="group-hover:scale-[1.02] transition-transform h-9 sm:h-11 w-auto object-contain mix-blend-multiply"
-            style={{ width: 'auto' }}
+            className="h-9 sm:h-10.5 w-auto object-contain mix-blend-multiply group-hover:scale-[1.02] transition-transform"
           />
         </Link>
 
-        {/* Liens centraux desktop */}
-        <div className="hidden lg:flex items-center gap-1 bg-sable-fond p-1.5 rounded-full border border-slate-200/70">
+        {/* 2. Liens centraux épurés (3 liens courts sur une seule ligne, sans boîte grise lourde) */}
+        <div className="hidden md:flex items-center gap-7 lg:gap-9">
           <Link
             href="/recherche"
-            className="px-4 py-1.5 rounded-full text-sm font-bold text-quasi-noir hover:bg-white hover:text-indigo-principal hover:shadow-2xs transition-all flex items-center gap-1.5"
+            className="text-sm font-bold text-quasi-noir hover:text-indigo-principal transition-colors whitespace-nowrap"
           >
-            <Search className="w-3.5 h-3.5 text-indigo-principal" />
-            Explorer les biens
-          </Link>
-          <Link
-            href="/#comment-ca-marche"
-            className="px-4 py-1.5 rounded-full text-sm font-semibold text-ardoise-gris hover:bg-white hover:text-quasi-noir transition-all"
-          >
-            Comment ça marche
+            Annonces
           </Link>
           <Link
             href="/tarifs"
-            className="px-4 py-1.5 rounded-full text-sm font-semibold text-ardoise-gris hover:bg-white hover:text-quasi-noir transition-all flex items-center gap-1.5"
+            className="text-sm font-bold text-ardoise-gris hover:text-indigo-principal transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
           >
-            Tarifs
-            <span className="bg-emeraude/15 text-emeraude text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
-              100% Gratuit
-            </span>
+            <span>Offre Gratuite</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emeraude" />
           </Link>
           <Link
             href="/contact"
-            className="px-4 py-1.5 rounded-full text-sm font-semibold text-ardoise-gris hover:bg-white hover:text-quasi-noir transition-all"
+            className="text-sm font-bold text-ardoise-gris hover:text-indigo-principal transition-colors whitespace-nowrap"
           >
-            Aide & Contact
+            Contact
           </Link>
         </div>
 
-        {/* Actions à droite */}
-        <div className="flex gap-2 sm:gap-2.5 items-center">
+        {/* 3. Actions à droite minimalistes et sur une seule ligne */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <BoutonNavFavoris />
-
-          {isAdmin && (
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-full text-xs sm:text-sm font-bold hover:bg-red-600 hover:text-white transition-all"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
-          )}
 
           {user ? (
             <>
               <NotificationBell userId={user.id} />
+
               <Link
                 href="/mes-annonces/nouveau"
-                className="hidden sm:inline-flex items-center gap-1.5 bg-safran-accent hover:bg-amber-500 text-quasi-noir px-4 py-2.5 rounded-full text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95"
+                className="btn-shimmer hidden sm:inline-flex items-center gap-1.5 bg-indigo-principal hover:bg-indigo-800 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-sm transition-all active:scale-95 whitespace-nowrap"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>Publier un bien</span>
+                <Plus className="w-4 h-4 text-safran-accent" strokeWidth={2.8} />
+                <span>Publier</span>
               </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 bg-indigo-principal hover:bg-indigo-800 text-white px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md shadow-indigo-principal/20 transition-all active:scale-95"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Mon Espace</span>
-              </Link>
+
+              <NavbarAccountMenu nom={nomUtilisateur} isAdmin={isAdmin} />
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1.5 bg-white border border-slate-300 hover:border-indigo-principal text-quasi-noir hover:text-indigo-principal px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all active:scale-95"
+                className="text-xs sm:text-sm font-bold text-quasi-noir hover:text-indigo-principal px-3 py-2 rounded-full transition-colors whitespace-nowrap"
               >
-                <UserCheck className="w-4 h-4 text-indigo-principal hidden sm:inline" />
-                <span>Connexion</span>
+                Connexion
               </Link>
+
               <Link
                 href="/mes-annonces/nouveau"
-                className="inline-flex items-center gap-1.5 bg-indigo-principal hover:bg-indigo-800 text-white px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md shadow-indigo-principal/20 transition-all active:scale-95"
+                className="btn-shimmer inline-flex items-center gap-1.5 bg-indigo-principal hover:bg-indigo-800 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-sm transition-all active:scale-95 whitespace-nowrap"
               >
-                <PlusCircle className="w-4 h-4 text-safran-accent" />
-                <span className="hidden sm:inline">Publier gratuit</span>
-                <span className="sm:hidden">Publier</span>
+                <Plus className="w-4 h-4 text-safran-accent" strokeWidth={2.8} />
+                <span>Publier</span>
               </Link>
             </>
           )}

@@ -85,7 +85,7 @@ export default function CartePinpoint({ latitude, longitude, onChange }: CartePi
                 <DraggableMarker lat={latitude} lng={longitude} onDragEnd={onChange} />
             </MapContainer>
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full shadow-md text-xs font-bold text-indigo-principal text-center border border-ardoise-gris/10 z-1000 pointer-events-none whitespace-nowrap">
-                📍 Glissez le point pour ajuster la position exacte
+                Glissez le point pour ajuster la position exacte
             </div>
         </div>
     )

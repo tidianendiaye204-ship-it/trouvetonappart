@@ -27,7 +27,7 @@ export default function CheckoutSponsoring({
   }
 
   const messageWhatsApp = encodeURIComponent(
-    `Bonjour Admin TrouveTonAppart,\n\nJe souhaite afficher mon annonce en 1ère page :\n🏠 Maison : ${bienTitre || bienId}\n⏱️ Durée choisie : ${selectedPlan.label}\n💰 Montant : ${formatMontant(selectedPlan.montant)}\n\nMerci d'activer la mise en 1ère page de mon annonce !`
+    `Bonjour Admin TrouveTonAppart,\n\nJe souhaite afficher mon annonce en 1ère page :\n- Bien : ${bienTitre || bienId}\n- Durée choisie : ${selectedPlan.label}\n- Montant : ${formatMontant(selectedPlan.montant)}\n\nMerci d'activer la mise en 1ère page de mon annonce.`
   )
 
   return (

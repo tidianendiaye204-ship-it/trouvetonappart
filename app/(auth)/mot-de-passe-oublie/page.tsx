@@ -185,7 +185,7 @@ export default function MotDePasseOubliePage() {
                 </label>
                 <div className="flex items-center bg-sable-fond border border-ardoise-gris/30 rounded-xl focus-within:ring-2 focus-within:ring-indigo-principal focus-within:border-indigo-principal overflow-hidden transition-all">
                   <span className="px-3.5 py-3.5 bg-ardoise-gris/10 text-quasi-noir font-bold text-sm border-r border-ardoise-gris/20 select-none flex items-center gap-1.5 shrink-0">
-                    <span>🇸🇳</span> +221
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-principal/10 text-indigo-principal">SN</span> +221
                   </span>
                   <input
                     type="tel"

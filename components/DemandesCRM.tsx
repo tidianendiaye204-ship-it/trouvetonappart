@@ -47,13 +47,13 @@ interface Demande {
 }
 
 const STATUTS: { key: StatutDemande, label: string, color: string, border: string }[] = [
-  { key: 'nouveau', label: '📩 Nouveau (À appeler)', color: 'bg-blue-100 text-blue-800', border: 'border-blue-200' },
-  { key: 'contacte', label: '📞 Déjà appelé', color: 'bg-indigo-100 text-indigo-800', border: 'border-indigo-200' },
-  { key: 'visite_planifiee', label: '📅 Visite prévue', color: 'bg-purple-100 text-purple-800', border: 'border-purple-200' },
-  { key: 'dossier_recu', label: '📄 Papiers reçus', color: 'bg-pink-100 text-pink-800', border: 'border-pink-200' },
-  { key: 'negociation', label: '🤝 En discussion', color: 'bg-yellow-100 text-yellow-800', border: 'border-yellow-200' },
-  { key: 'converti', label: '✅ A pris la maison', color: 'bg-green-100 text-green-800', border: 'border-green-200' },
-  { key: 'perdu', label: '❌ N\'a pas pris', color: 'bg-gray-100 text-gray-800', border: 'border-gray-200' },
+  { key: 'nouveau', label: 'Nouveau (À appeler)', color: 'bg-blue-100 text-blue-800', border: 'border-blue-200' },
+  { key: 'contacte', label: 'Déjà appelé', color: 'bg-indigo-100 text-indigo-800', border: 'border-indigo-200' },
+  { key: 'visite_planifiee', label: 'Visite prévue', color: 'bg-purple-100 text-purple-800', border: 'border-purple-200' },
+  { key: 'dossier_recu', label: 'Papiers reçus', color: 'bg-pink-100 text-pink-800', border: 'border-pink-200' },
+  { key: 'negociation', label: 'En discussion', color: 'bg-yellow-100 text-yellow-800', border: 'border-yellow-200' },
+  { key: 'converti', label: 'A pris la maison', color: 'bg-green-100 text-green-800', border: 'border-green-200' },
+  { key: 'perdu', label: 'N\'a pas pris', color: 'bg-gray-100 text-gray-800', border: 'border-gray-200' },
 ]
 
 export default function DemandesCRM({ initialDemandes }: { initialDemandes: Demande[] }) {
@@ -486,9 +486,9 @@ export default function DemandesCRM({ initialDemandes }: { initialDemandes: Dema
                       onChange={(e) => updateDemande(selectedDemande.id, { score: parseInt(e.target.value) as 1|2|3 }, 'note_added', { text: `Intérêt mis à jour: ${e.target.value}` })}
                       className="w-full text-sm border border-ardoise-gris/20 rounded-xl p-2.5 bg-sable-fond font-bold"
                     >
-                      <option value={3}>🔥 Très intéressé (Sérieux)</option>
-                      <option value={2}>⭐️ Intéressé</option>
-                      <option value={1}>❄️ Simple question</option>
+                      <option value={3}>Très intéressé (Sérieux)</option>
+                      <option value={2}>Intéressé</option>
+                      <option value={1}>Simple question</option>
                     </select>
                   </div>
                   <div>

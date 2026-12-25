@@ -337,7 +337,7 @@ export default function ProfilPage() {
       ) : (
         (() => {
           const planInfo = getPlanDetails(planNom)
-          const waUpgrade = `Bonjour Admin TrouveTonAppart 👋\n\nMon compte (${nom}${telephone ? ` - ${telephone}` : ''}) utilise actuellement ${nbBiens} bien(s) sur mon forfait *${planInfo.displayName}*.\nJe souhaite passer à un abonnement mensuel supérieur par Wave ou Orange Money.`
+          const waUpgrade = `Bonjour Admin TrouveTonAppart,\n\nMon compte (${nom}${telephone ? ` - ${telephone}` : ''}) utilise actuellement ${nbBiens} bien(s) sur mon forfait *${planInfo.displayName}*.\nJe souhaite passer à un abonnement mensuel supérieur par Wave ou Orange Money.`
           return (
             <div className="mt-6 bg-indigo-50/50 rounded-3xl shadow-sm border border-indigo-200 p-6 sm:p-8 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -395,7 +395,7 @@ export default function ProfilPage() {
               La confiance est primordiale au Sénégal. Envoyez votre pièce d&apos;identité (CNI) ou votre NINEA (pour les agences) à l&apos;administrateur sur WhatsApp pour obtenir le badge <strong>Vérifié</strong>. Cela multiplie vos chances de louer rapidement par 3.
             </p>
             <a
-              href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`Bonjour Admin TrouveTonAppart 👋\n\nJe souhaite faire vérifier mon profil propriétaire (${nom}${telephone ? ` - ${telephone}` : ''}) avec ma pièce d'identité (CNI / NINEA).`)}`}
+              href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`Bonjour Admin TrouveTonAppart,\n\nJe souhaite faire vérifier mon profil propriétaire (${nom}${telephone ? ` - ${telephone}` : ''}) avec ma pièce d'identité (CNI / NINEA).`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex flex-wrap items-center gap-2 rounded-full bg-quasi-noir text-white hover:bg-quasi-noir/80 px-5 py-2.5 text-sm font-bold transition-colors"

@@ -27,7 +27,7 @@ export default function Footer() {
                 <ShieldCheck className="w-4 h-4" /> 100 % Gratuit actuellement
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-emeraude/20 text-emeraude px-3 py-1.5 rounded-full">
-                🇸🇳 Conçu pour le Sénégal
+                Conçu pour le Sénégal
               </span>
             </div>
             <div className="pt-2">

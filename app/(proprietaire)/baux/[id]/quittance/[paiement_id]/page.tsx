@@ -106,11 +106,11 @@ export default async function QuittancePage({
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   const lienReçuLocataire = locataire.access_token
-    ? `\n\n📄 Téléchargez votre reçu officiel ici : ${siteUrl}/portail/${locataire.access_token}/quittance/${paiement.id}`
+    ? `\n\nTéléchargez votre reçu officiel ici : ${siteUrl}/portail/${locataire.access_token}/quittance/${paiement.id}`
     : ''
 
   const texteWhatsApp = encodeURIComponent(
-    `Bonjour ${locataire.prenom} ${locataire.nom},\n\n✅ *REÇU OFFICIEL DE LOYER — ${periode.toUpperCase()}*\n\nJe confirme avoir bien reçu votre loyer de *${montantFormate} FCFA* (${montantEnLettres} francs CFA) pour le logement "${bien.titre}" le ${datePaiement}.${lienReçuLocataire}\n\nMerci pour votre ponctualité !\n${proprietaire.nom}`
+    `Bonjour ${locataire.prenom} ${locataire.nom},\n\n*REÇU OFFICIEL DE LOYER — ${periode.toUpperCase()}*\n\nJe confirme avoir bien reçu votre loyer de *${montantFormate} FCFA* (${montantEnLettres} francs CFA) pour le logement "${bien.titre}" le ${datePaiement}.${lienReçuLocataire}\n\nMerci pour votre ponctualité !\n${proprietaire.nom}`
   )
   const telLocataire = locataire.telephone ? formatWhatsAppNumber(locataire.telephone) : ''
   const waUrl = telLocataire

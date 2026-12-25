@@ -121,10 +121,10 @@ export default function DossierRevue({ demande, onStatutChange }: { demande: any
 
             <div className="pt-3 flex gap-2">
               <button onClick={() => validerDossier('valide')} className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer">
-                ✅ Accepter le client
+                Accepter le client
               </button>
               <button onClick={() => validerDossier('refuse')} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-2.5 rounded-xl font-bold text-xs shadow-sm cursor-pointer">
-                ❌ Refuser
+                Refuser
               </button>
             </div>
           </div>

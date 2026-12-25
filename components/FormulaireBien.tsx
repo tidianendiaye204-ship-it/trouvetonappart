@@ -29,12 +29,35 @@ import {
     rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, Zap, Droplets, Sofa, ShieldCheck, SunMedium, FileCheck2, UserCheck } from 'lucide-react'
+import {
+    CriteresSenegal,
+    PapierTerrain,
+    parseDescriptionWithCriteres,
+    serializeDescriptionWithCriteres,
+} from '@/lib/utils/criteresSenegal'
+import {
+    ajouterImageBienAdmin,
+    modifierBienAdmin,
+    reordonnerImagesBienAdmin,
+    supprimerImageBienAdmin,
+} from '@/app/actions/admin'
 
-export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { biens_images?: BienImage[] } }) {
+export default function FormulaireBien({
+    bien,
+    redirectAfterSave,
+}: {
+    bien?: Partial<Bien> & { biens_images?: BienImage[] }
+    redirectAfterSave?: string
+}) {
     const router = useRouter()
     const supabase = createClient()
     const isEditMode = !!bien
+    const parsedInitial = React.useMemo(
+        () => parseDescriptionWithCriteres(bien?.description),
+        [bien?.description]
+    )
+    const [criteres, setCriteres] = useState<CriteresSenegal>(parsedInitial.criteres)
 
     const {
         register,
@@ -53,7 +76,7 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
             nb_chambres: bien?.nb_chambres || undefined,
             statut: bien?.statut || 'disponible',
             publie: bien?.publie ?? true,
-            description: bien?.description || '',
+            description: parsedInitial.cleanDescription,
             adresse: bien?.adresse || undefined,
             ville: bien?.ville || undefined,
             quartier: bien?.quartier || undefined,
@@ -81,6 +104,39 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
 
     const [erreur, setErreur] = useState<string | null>(null)
     const [isDeletingImg, setIsDeletingImg] = useState(false)
+    const [isAdminUser, setIsAdminUser] = useState(false)
+    const [ownerOptions, setOwnerOptions] = useState<{ id: string; nom: string; telephone: string | null }[]>([])
+    const [targetOwnerId, setTargetOwnerId] = useState<string>(bien?.proprietaire_id || '')
+
+    React.useEffect(() => {
+        let active = true
+        async function loadAdminConcierge() {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user || !active) return
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', user.id)
+                .single()
+            if (prof?.role === 'admin' && active) {
+                setIsAdminUser(true)
+                if (!bien?.proprietaire_id) {
+                    setTargetOwnerId(user.id)
+                }
+                const { data: allOwners } = await supabase
+                    .from('profiles')
+                    .select('id, nom, telephone')
+                    .order('nom', { ascending: true })
+                if (allOwners && active) {
+                    setOwnerOptions(allOwners)
+                }
+            }
+        }
+        loadAdminConcierge()
+        return () => {
+            active = false
+        }
+    }, [supabase, bien?.proprietaire_id])
 
     async function onSubmit(data: BienFormData) {
         setErreur(null)
@@ -98,14 +154,25 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
             }
 
             let bienId = bien?.id
+            const assignedOwnerId = isAdminUser && targetOwnerId ? targetOwnerId : user.id
+            const payload = {
+                ...data,
+                description: serializeDescriptionWithCriteres(data.description || '', criteres),
+                ...(isAdminUser && targetOwnerId ? { proprietaire_id: assignedOwnerId } : {}),
+            }
 
             if (isEditMode) {
-                const { error: erreurBien } = await supabase
-                    .from('biens')
-                    .update(data)
-                    .eq('id', bienId)
+                if (isAdminUser && bienId) {
+                    const resAdmin = await modifierBienAdmin(bienId, payload as Record<string, unknown>)
+                    if (!resAdmin.success) throw new Error(resAdmin.error || 'Erreur de modification admin.')
+                } else {
+                    const { error: erreurBien } = await supabase
+                        .from('biens')
+                        .update(payload)
+                        .eq('id', bienId)
 
-                if (erreurBien) throw erreurBien
+                    if (erreurBien) throw erreurBien
+                }
             } else {
                 // Vérification de la limite de biens selon le forfait (3 biens gratuits par défaut)
                 const [{ data: profile }, { count: nbBiens }] = await Promise.all([
@@ -123,8 +190,8 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                 const { data: newBien, error: erreurBien } = await supabase
                     .from('biens')
                     .insert({
-                        ...data,
-                        proprietaire_id: user.id,
+                        ...payload,
+                        proprietaire_id: assignedOwnerId,
                     })
                     .select()
                     .single()
@@ -167,15 +234,20 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
 
                     const { data: { publicUrl } } = supabase.storage.from('biens-images').getPublicUrl(chemin)
 
-                    await supabase.from('biens_images').insert({
-                        bien_id: bienId,
-                        url: publicUrl,
-                        ordre: lastOrdre + 1 + i,
-                    })
+                    if (isAdminUser && bienId) {
+                        const resImg = await ajouterImageBienAdmin(bienId, publicUrl, lastOrdre + 1 + i)
+                        if (!resImg.success) throw new Error(resImg.error)
+                    } else {
+                        await supabase.from('biens_images').insert({
+                            bien_id: bienId,
+                            url: publicUrl,
+                            ordre: lastOrdre + 1 + i,
+                        })
+                    }
                 }
             }
 
-            router.push(`/mes-annonces`)
+            router.push(redirectAfterSave || `/mes-annonces`)
             router.refresh()
         } catch (err) {
             setErreur(err instanceof Error ? err.message : 'Une erreur est survenue.')
@@ -187,7 +259,12 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
         if (confirm("Voulez-vous vraiment supprimer cette photo ?")) {
             setIsDeletingImg(true)
             try {
-                await supabase.from('biens_images').delete().eq('id', imageId)
+                if (isAdminUser) {
+                    const resDel = await supprimerImageBienAdmin(imageId)
+                    if (!resDel.success) throw new Error(resDel.error)
+                } else {
+                    await supabase.from('biens_images').delete().eq('id', imageId)
+                }
                 setAnciennesImages(prev => prev.filter(img => img.id !== imageId))
             } catch (err) {
                 console.error(err)
@@ -207,15 +284,46 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
 
         setAnciennesImages(newOrder)
 
-        await Promise.all(
-            newOrder.map((img, idx) =>
-                supabase.from('biens_images').update({ ordre: idx }).eq('id', img.id)
+        if (isAdminUser) {
+            await reordonnerImagesBienAdmin(
+                newOrder
+                    .filter((img) => Boolean(img.id))
+                    .map((img, idx) => ({ id: img.id!, ordre: idx }))
             )
-        )
+        } else {
+            await Promise.all(
+                newOrder.map((img, idx) =>
+                    supabase.from('biens_images').update({ ordre: idx }).eq('id', img.id)
+                )
+            )
+        }
     }
 
     return (
         <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6 max-w-xl">
+            {isAdminUser && ownerOptions.length > 0 && (
+                <div className="bg-indigo-50/80 border border-indigo-200 p-4 rounded-2xl space-y-2">
+                    <label className="text-xs font-black uppercase tracking-wider text-indigo-principal flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4" />
+                        Mode Conciergerie Admin — Compte propriétaire rattaché
+                    </label>
+                    <p className="text-xs text-indigo-950/80">
+                        Vous pouvez publier cette annonce pour vous-même ou la rattacher directement au compte d&apos;un propriétaire inscrit.
+                    </p>
+                    <select
+                        value={targetOwnerId}
+                        onChange={(e) => setTargetOwnerId(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-indigo-200 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
+                    >
+                        {ownerOptions.map((o) => (
+                            <option key={o.id} value={o.id}>
+                                {o.nom || 'Utilisateur'} {o.telephone ? `— ${o.telephone}` : ''}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
             {isEditMode && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-sable-fond/60 p-4 rounded-2xl border border-ardoise-gris/15">
                     <div>
@@ -224,10 +332,10 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                             {...register('statut')}
                             className="w-full px-4 py-3 border-transparent bg-white rounded-2xl focus:ring-2 focus:ring-indigo-principal transition-all ring-1 ring-black/5 outline-none text-quasi-noir font-bold"
                         >
-                            <option value="disponible">✅ Disponible</option>
-                            <option value="reserve">⏳ Réservé</option>
-                            <option value="loue">🏠 Déjà Loué</option>
-                            <option value="vendu">🤝 Déjà Vendu</option>
+                            <option value="disponible">Disponible</option>
+                            <option value="reserve">Réservé</option>
+                            <option value="loue">Déjà Loué</option>
+                            <option value="vendu">Déjà Vendu</option>
                         </select>
                         {errors.statut && <p className="text-red-500 text-xs mt-1">{errors.statut.message}</p>}
                     </div>
@@ -286,7 +394,7 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                     4. Où se trouve le bien ? (Ville ou Quartier au Sénégal) {isEditMode && '(tapez pour changer)'}
                 </label>
                 <p className="text-xs text-ardoise-gris mb-2">Tapez le nom du quartier (ex: Parcelles Assainies, Keur Massar, Thiès...) puis cliquez sur la proposition.</p>
-                {isEditMode && <div className="mb-2 text-sm font-bold text-indigo-principal">📍 Adresse enregistrée : {bien.adresse}</div>}
+                {isEditMode && <div className="mb-2 text-sm font-bold text-indigo-principal">Adresse enregistrée : {bien.adresse}</div>}
                 <ChampAdresse 
                     onSelect={(val) => {
                         setValue('adresse', val?.adresse || undefined)
@@ -348,6 +456,124 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                     />
                     {errors.superficie && <p className="text-red-500 text-xs mt-1">{errors.superficie.message}</p>}
                 </div>
+            </div>
+
+            {/* Conditions & Équipements pratiques au Sénégal */}
+            <div className="bg-sable-fond/70 p-5 rounded-2xl border border-slate-200/80 space-y-4">
+                <div>
+                    <p className="text-sm font-black text-quasi-noir">
+                        Conditions &amp; Équipements au Sénégal (Optionnel)
+                    </p>
+                    <p className="text-xs text-ardoise-gris mt-0.5">
+                        Cochez en 1 clic ce qui s&apos;applique : vos clients verront des informations claires dès l&apos;ouverture de l&apos;annonce.
+                    </p>
+                </div>
+
+                {transaction === 'location' && type !== 'terrain' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-bold text-quasi-noir mb-1.5">
+                                Mois de caution demandés
+                            </label>
+                            <select
+                                value={criteres.cautionMois || ''}
+                                onChange={(e) =>
+                                    setCriteres((prev) => ({
+                                        ...prev,
+                                        cautionMois: e.target.value ? Number(e.target.value) : null,
+                                    }))
+                                }
+                                className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
+                            >
+                                <option value="">Non précisé</option>
+                                <option value="1">1 mois de caution</option>
+                                <option value="2">2 mois de caution</option>
+                                <option value="3">3 mois de caution</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold text-quasi-noir mb-1.5">
+                                Mois d&apos;avance (loyer d&apos;entrée)
+                            </label>
+                            <select
+                                value={criteres.avanceMois || ''}
+                                onChange={(e) =>
+                                    setCriteres((prev) => ({
+                                        ...prev,
+                                        avanceMois: e.target.value ? Number(e.target.value) : null,
+                                    }))
+                                }
+                                className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
+                            >
+                                <option value="">Non précisé</option>
+                                <option value="1">1 mois d&apos;avance</option>
+                                <option value="2">2 mois d&apos;avance</option>
+                                <option value="3">3 mois d&apos;avance</option>
+                            </select>
+                        </div>
+                    </div>
+                )}
+
+                {(type === 'terrain' || transaction === 'vente') && (
+                    <div>
+                        <label className="block text-xs font-bold text-quasi-noir mb-1.5 flex items-center gap-1.5">
+                            <FileCheck2 className="w-4 h-4 text-indigo-principal" />
+                            Nature juridique / Papier du bien
+                        </label>
+                        <select
+                            value={criteres.papierTerrain || ''}
+                            onChange={(e) =>
+                                setCriteres((prev) => ({
+                                    ...prev,
+                                    papierTerrain: (e.target.value as PapierTerrain) || null,
+                                }))
+                            }
+                            className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
+                        >
+                            <option value="">Non précisé</option>
+                            <option value="Titre Foncier">Titre Foncier individuel (TF)</option>
+                            <option value="Bail">Bail officiel</option>
+                            <option value="Deliberation">Délibération communale</option>
+                        </select>
+                    </div>
+                )}
+
+                {type !== 'terrain' && (
+                    <div>
+                        <p className="text-xs font-bold text-quasi-noir mb-2">
+                            Équipements disponibles sur place
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {[
+                                { key: 'woyofal' as const, label: 'Compteur Woyofal individuel', icon: Zap },
+                                { key: 'eauCourante' as const, label: "Eau Sen'Eau / Forage 24h/24", icon: Droplets },
+                                { key: 'meuble' as const, label: 'Logement meublé', icon: Sofa },
+                                { key: 'gardiennage' as const, label: 'Gardiennage / Sécurité', icon: ShieldCheck },
+                                { key: 'groupeElectrogene' as const, label: 'Groupe électrogène / Solaire', icon: SunMedium },
+                            ].map(({ key, label, icon: Icon }) => {
+                                const active = Boolean(criteres[key])
+                                return (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() =>
+                                            setCriteres((prev) => ({ ...prev, [key]: !prev[key] }))
+                                        }
+                                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                            active
+                                                ? 'bg-indigo-principal text-white border-indigo-principal shadow-xs'
+                                                : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
+                                        }`}
+                                    >
+                                        <Icon className="w-3.5 h-3.5" />
+                                        {label}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
 
             <div>
@@ -444,7 +670,7 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                     {images.length > 0 && (
                         <div className="mt-6 w-full border-t border-ardoise-gris/20 pt-4">
                             <p className="text-xs font-bold text-indigo-principal uppercase tracking-wide mb-3 text-left">
-                                ✅ {images.length} photo{images.length > 1 ? 's' : ''} prête{images.length > 1 ? 's' : ''} à être envoyée{images.length > 1 ? 's' : ''}
+                                {images.length} photo{images.length > 1 ? 's' : ''} prête{images.length > 1 ? 's' : ''} à être envoyée{images.length > 1 ? 's' : ''}
                             </p>
                             <div className="flex flex-wrap gap-2 justify-start">
                                 {previews.map((src, idx) => (
@@ -483,7 +709,7 @@ export default function FormulaireBien({ bien }: { bien?: Partial<Bien> & { bien
                     disabled={isSubmitting || isDeletingImg}
                     className="w-full sm:w-auto rounded-2xl bg-indigo-principal text-white px-8 py-4 font-bold hover:bg-indigo-600 transition-all active:scale-95 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer text-base"
                 >
-                    {isSubmitting ? (isEditMode ? 'Enregistrement en cours...' : 'Publication en cours...') : (isEditMode ? 'Enregistrer mes modifications' : "✅ Publier mon annonce maintenant")}
+                    {isSubmitting ? (isEditMode ? 'Enregistrement en cours...' : 'Publication en cours...') : (isEditMode ? 'Enregistrer mes modifications' : "Publier mon annonce maintenant")}
                 </button>
             </div>
         </form>

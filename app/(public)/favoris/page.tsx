@@ -9,7 +9,7 @@ import { HeartCrack, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 
 export default function FavorisPage() {
-  const { favoris, isLoaded } = useFavoris()
+  const { favoris, clearInvalidFavoris, isLoaded } = useFavoris()
   const [biens, setBiens] = useState<Bien[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -22,12 +22,28 @@ export default function FavorisPage() {
       return
     }
 
+    let cancelled = false
     setLoading(true)
-    fetchBiensByIds(favoris).then((data) => {
-      setBiens(data)
-      setLoading(false)
-    })
-  }, [favoris, isLoaded])
+
+    fetchBiensByIds(favoris)
+      .then((data) => {
+        if (cancelled) return
+        setBiens(data)
+        if (data.length < favoris.length) {
+          clearInvalidFavoris(data.map((b) => b.id))
+        }
+      })
+      .catch((err) => {
+        console.error('Erreur chargement favoris:', err)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [favoris, isLoaded, clearInvalidFavoris])
 
   return (
     <div className="min-h-screen bg-sable-fond pt-28 pb-20 px-4 sm:px-6 lg:px-8">

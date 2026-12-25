@@ -1,31 +1,50 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { getBienById } from '@/lib/services/bien.service'
 import FormulaireContact from '@/components/FormulaireContact'
 import BoutonSignaler from '@/components/BoutonSignaler'
 import BoutonPartagerNatif from '@/components/BoutonPartagerNatif'
+import BoutonFavori from '@/components/BoutonFavori'
 import ContactButtons from '@/components/ContactButtons'
-import { MapPin, BedDouble, Maximize2, Home, ArrowLeft, Shield, ShieldAlert, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react'
+import GalerieAnnonce from '@/components/GalerieAnnonce'
+import {
+  MapPin,
+  BedDouble,
+  Maximize2,
+  ArrowLeft,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  CheckCircle2,
+  Zap,
+  Droplets,
+  Sofa,
+  SunMedium,
+  FileCheck2,
+  KeyRound,
+  Wallet,
+} from 'lucide-react'
 import BadgeConfiance from '@/components/BadgeConfiance'
 import StatutBienBadge from '@/components/StatutBienBadge'
 import { calculerScoreConfiance } from '@/lib/utils/trustScore'
+import { FadeIn } from '@/components/ui/MotionPrimitives'
+import {
+  formatPapierLabel,
+  hasActiveCriteres,
+  parseDescriptionWithCriteres,
+} from '@/lib/utils/criteresSenegal'
 
-function raccourcirAdresse(adresseComplete: string): string {
+function raccourcirAdresse(adresseComplete?: string | null): string {
   if (!adresseComplete) return ''
   return adresseComplete.split(',').slice(0, 2).join(',').trim()
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
-  const supabase = await createClient()
-
-  const { data: bien } = await supabase
-    .from('biens')
-    .select('id, titre, description, prix, type, transaction, ville, quartier, latitude, longitude, created_at, statut, biens_images(url, ordre)')
-    .eq('id', id)
-    .single()
+  const bien = await getBienById(id)
 
   if (!bien) {
     return { title: 'Annonce introuvable | TrouveTonAppart' }
@@ -37,10 +56,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const locationText = bien.quartier ? `à ${bien.quartier}, ${bien.ville || ''}` : `à ${bien.ville || ''}`
   const dynamicTitle = `${bien.type} à ${bien.transaction} ${locationText} - ${prixStr}`.trim().replace(/\s+/g, ' ')
 
-  const description = bien.description
-    ? bien.description.length > 150
-      ? bien.description.substring(0, 147) + '...'
-      : bien.description
+  const { cleanDescription: metaCleanDesc } = parseDescriptionWithCriteres(bien.description)
+  const description = metaCleanDesc
+    ? metaCleanDesc.length > 150
+      ? metaCleanDesc.substring(0, 147) + '...'
+      : metaCleanDesc
     : `${bien.type} à ${bien.transaction} ${locationText} - ${prixStr}. Découvrez cette opportunité immobilière sur TrouveTonAppart.com.`
 
   return {
@@ -73,12 +93,7 @@ export default async function AnnoncePage({
 }) {
   const { id } = await params
   const supabase = await createClient()
-
-  const { data: bien } = await supabase
-    .from('biens')
-    .select('*, biens_images(url, ordre), profiles(nom, is_verified, type_compte)')
-    .eq('id', id)
-    .single()
+  const bien = await getBienById(id)
 
   if (!bien) {
     notFound()
@@ -104,10 +119,12 @@ export default async function AnnoncePage({
     )
   }
 
-  // Incrémenter le compteur de vues de façon asynchrone
-  supabase.rpc('increment_vues_bien', { p_bien_id: id }).then(({ error }) => {
-    if (error) console.error('Erreur increment_vues:', error)
-  })
+  // Incrémenter le compteur de vues de façon asynchrone (uniquement pour les vraies annonces)
+  if (!bien.est_exemple) {
+    supabase.rpc('increment_vues_bien', { p_bien_id: id }).then(({ error }) => {
+      if (error) console.error('Erreur increment_vues:', error)
+    })
+  }
 
   const images = (bien.biens_images ?? []).sort(
     (a: { ordre: number }, b: { ordre: number }) => a.ordre - b.ordre
@@ -115,6 +132,9 @@ export default async function AnnoncePage({
   const isDisponible = bien.statut === 'disponible'
   const estSponsorise = bien.sponsorise_jusqu_a ? new Date(bien.sponsorise_jusqu_a) > new Date() : false
   const scoreConfiance = calculerScoreConfiance(bien, bien.profiles)
+  const { cleanDescription, criteres } = parseDescriptionWithCriteres(bien.description)
+  const afficherCriteres = hasActiveCriteres(criteres)
+  const totalMoisEntree = (criteres.cautionMois || 0) + (criteres.avanceMois || 0)
 
   const schemaOrg = {
     '@context': 'https://schema.org',
@@ -150,239 +170,310 @@ export default async function AnnoncePage({
   }
 
   return (
-    <div className="min-h-screen bg-sable-fond pt-24 pb-24">
+    <div className="min-h-screen bg-sable-fond pt-24 pb-28">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Barre supérieure : Retour + Partager */}
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <Link
-            href="/recherche"
-            className="inline-flex items-center gap-2 text-sm font-bold text-quasi-noir bg-white hover:bg-indigo-50 hover:text-indigo-principal px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-2xs transition-all"
-          >
-            <ArrowLeft className="w-4 h-4" /> Retour aux annonces
-          </Link>
+        {/* Barre supérieure : Retour + Badge 1ère page */}
+        <FadeIn y={12} duration={0.45}>
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <Link
+              href="/recherche"
+              className="inline-flex items-center gap-2 text-sm font-bold text-quasi-noir bg-white hover:bg-indigo-50 hover:text-indigo-principal px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-2xs transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" /> Retour aux annonces
+            </Link>
 
-          <div className="flex items-center gap-2">
-            {estSponsorise && (
-              <span className="inline-flex items-center gap-1.5 bg-safran-accent text-quasi-noir text-xs font-black uppercase px-3.5 py-2 rounded-2xl shadow-xs">
-                <Sparkles className="w-3.5 h-3.5" /> En 1ère page
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Galerie photos moderne */}
-        <div className="mb-10 rounded-3xl overflow-hidden shadow-lg border-4 border-white bg-white grid grid-cols-1 md:grid-cols-12 gap-2 h-75 sm:h-105 md:h-125">
-          {images.length > 0 ? (
-            <>
-              {/* Grande image principale */}
-              <div
-                className={`relative h-full w-full ${
-                  images.length === 1 ? 'md:col-span-12' : 'md:col-span-8'
-                } overflow-hidden`}
-              >
-                <Image
-                  src={images[0].url}
-                  alt={bien.titre}
-                  fill
-                  priority
-                  className="object-cover hover:scale-105 transition-transform duration-700"
-                />
-              </div>
-              {/* Images secondaires */}
-              {images.length > 1 && (
-                <div className="hidden md:grid md:col-span-4 grid-rows-2 gap-2 h-full">
-                  {images[1] ? (
-                    <div className="relative h-full w-full overflow-hidden">
-                      <Image
-                        src={images[1].url}
-                        alt={`${bien.titre} - 2`}
-                        fill
-                        className="object-cover hover:scale-105 transition-transform duration-700"
-                      />
-                    </div>
-                  ) : (
-                    <div className="bg-sable-fond h-full w-full" />
-                  )}
-                  {images[2] ? (
-                    <div className="relative h-full w-full overflow-hidden">
-                      <Image
-                        src={images[2].url}
-                        alt={`${bien.titre} - 3`}
-                        fill
-                        className="object-cover hover:scale-105 transition-transform duration-700"
-                      />
-                      {images.length > 3 && (
-                        <div className="absolute inset-0 bg-quasi-noir/60 flex items-center justify-center text-white font-display font-black text-xl">
-                          +{images.length - 3} photo{images.length - 3 > 1 ? 's' : ''}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="bg-sable-fond h-full w-full flex items-center justify-center text-xs font-bold text-ardoise-gris">
-                      {images.length} photos
-                    </div>
-                  )}
-                </div>
+            <div className="flex items-center gap-2.5">
+              {estSponsorise && (
+                <span className="inline-flex items-center gap-1.5 bg-safran-accent text-quasi-noir text-xs font-black uppercase px-3.5 py-2 rounded-2xl shadow-xs animate-pulse-gold">
+                  <Sparkles className="w-3.5 h-3.5" /> En 1ère page
+                </span>
               )}
-            </>
-          ) : (
-            <div className="col-span-1 md:col-span-12 h-full flex flex-col items-center justify-center bg-linear-to-br from-indigo-50/50 to-slate-100 text-ardoise-gris/60">
-              <Home className="w-16 h-16 mb-3 text-indigo-principal/30" />
-              <span className="font-bold text-base">Pas de photo disponible pour ce bien</span>
+              <BoutonFavori bienId={bien.id} />
             </div>
-          )}
-        </div>
-
-        {/* Miniatures supplémentaires si plus de 1 photo (visibles sur mobile et desktop) */}
-        {images.length > 1 && (
-          <div className="flex gap-2.5 overflow-x-auto pb-4 mb-6">
-            {images.map((img: { url: string; ordre: number }, index: number) => (
-              <a
-                key={img.url + index}
-                href={img.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative w-24 h-18 sm:w-28 sm:h-20 rounded-2xl overflow-hidden shrink-0 border-2 border-white shadow-sm hover:border-indigo-principal transition-all"
-                title={`Voir la photo ${index + 1} en grand`}
-              >
-                <Image src={img.url} alt={`Photo ${index + 1}`} fill className="object-cover" />
-              </a>
-            ))}
           </div>
+        </FadeIn>
+
+        {/* Bannière explicative si c'est une annonce d'exemple (vitrine) */}
+        {bien.est_exemple && (
+          <FadeIn y={10} duration={0.4}>
+            <div className="mb-6 rounded-2xl bg-indigo-50 border border-indigo-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm text-indigo-950">
+                <strong>Annonce d&apos;illustration (Vitrine TrouveTonAppart)</strong> — Cet exemple montre comment vos biens s&apos;affichent avec galerie plein écran et WhatsApp direct. Il disparaîtra automatiquement dès la publication des annonces utilisateurs.
+              </div>
+              <Link
+                href="/mes-annonces/nouveau"
+                className="btn-shimmer inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-indigo-principal text-white text-xs font-black shrink-0 shadow-sm hover:bg-indigo-800 transition-colors"
+              >
+                Publier mon vrai bien gratuitement
+              </Link>
+            </div>
+          </FadeIn>
         )}
+
+        {/* Galerie Photo Interactive avec Lightbox Plein Écran */}
+        <FadeIn delay={0.06} y={18}>
+          <GalerieAnnonce images={images} titre={bien.titre} />
+        </FadeIn>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Colonne principale (Détails) */}
           <div className="lg:col-span-7 xl:col-span-8 space-y-8">
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
-              <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                <span className="bg-indigo-principal text-white px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider">
-                  À {bien.transaction === 'location' ? 'Louer' : 'Vendre'}
-                </span>
-                <span className="bg-sable-fond border border-slate-200 text-quasi-noir px-3.5 py-1 rounded-full text-xs font-bold capitalize">
-                  {bien.type}
-                </span>
-                <StatutBienBadge statut={bien.statut} />
-                {bien.statut_moderation === 'valide' && (
-                  <span className="flex items-center gap-1 bg-emeraude/15 text-emeraude px-3 py-1 rounded-full text-xs font-black">
-                    <ShieldCheck className="w-4 h-4" /> Annonce Vérifiée
+            <FadeIn delay={0.1}>
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+                <div className="flex flex-wrap items-center gap-2.5 mb-4">
+                  <span className="bg-indigo-principal text-white px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider">
+                    À {bien.transaction === 'location' ? 'Louer' : 'Vendre'}
                   </span>
+                  <span className="bg-sable-fond border border-slate-200 text-quasi-noir px-3.5 py-1 rounded-full text-xs font-bold capitalize">
+                    {bien.type}
+                  </span>
+                  <StatutBienBadge statut={bien.statut} />
+                  {bien.statut_moderation === 'valide' && (
+                    <span className="flex items-center gap-1 bg-emeraude/15 text-emeraude px-3 py-1 rounded-full text-xs font-black">
+                      <ShieldCheck className="w-4 h-4" /> Annonce Vérifiée
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-4xl font-black text-quasi-noir mb-3 leading-tight">
+                  {bien.titre}
+                </h1>
+
+                <p className="text-ardoise-gris text-base sm:text-lg font-semibold flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-safran-accent shrink-0" />
+                  {raccourcirAdresse(bien.adresse) ||
+                    `${bien.quartier ? `${bien.quartier}, ` : ''}${bien.ville || 'Sénégal'}`}
+                </p>
+
+                {/* Badges de caractéristiques */}
+                {(bien.nb_chambres || bien.superficie) && (
+                  <div className="flex flex-wrap gap-4 pt-6 mt-6 border-t border-slate-100">
+                    {bien.nb_chambres && (
+                      <div className="flex items-center gap-3.5 bg-sable-fond px-5 py-3.5 rounded-2xl border border-slate-200/70">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center">
+                          <BedDouble className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-ardoise-gris font-bold uppercase tracking-wide">
+                            Chambres
+                          </p>
+                          <p className="font-display font-black text-quasi-noir text-lg">
+                            {bien.nb_chambres} chambre{bien.nb_chambres > 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    {bien.superficie && (
+                      <div className="flex items-center gap-3.5 bg-sable-fond px-5 py-3.5 rounded-2xl border border-slate-200/70">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center">
+                          <Maximize2 className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-[11px] text-ardoise-gris font-bold uppercase tracking-wide">
+                            Superficie
+                          </p>
+                          <p className="font-display font-black text-quasi-noir text-lg">
+                            {bien.superficie} m²
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
+            </FadeIn>
 
-              <h1 className="font-display text-3xl sm:text-4xl font-black text-quasi-noir mb-3 leading-tight">
-                {bien.titre}
-              </h1>
+            {/* Conditions d'entrée & Équipements Sénégal */}
+            {afficherCriteres && (
+              <FadeIn delay={0.12}>
+                <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+                  <div>
+                    <h2 className="font-display font-black text-quasi-noir text-xl sm:text-2xl">
+                      Conditions &amp; Équipements
+                    </h2>
+                    <p className="text-xs sm:text-sm text-ardoise-gris mt-0.5">
+                      Informations pratiques renseignées pour faciliter votre installation au Sénégal.
+                    </p>
+                  </div>
 
-              <p className="text-ardoise-gris text-base sm:text-lg font-semibold flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-safran-accent shrink-0" />
-                {raccourcirAdresse(bien.adresse) || `${bien.quartier ? `${bien.quartier}, ` : ''}${bien.ville || 'Sénégal'}`}
-              </p>
+                  {(criteres.cautionMois || criteres.avanceMois || criteres.papierTerrain) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      {criteres.cautionMois ? (
+                        <div className="bg-sable-fond p-4 rounded-2xl border border-slate-200/80 flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center shrink-0">
+                            <KeyRound className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-ardoise-gris">
+                              Caution
+                            </p>
+                            <p className="font-display font-black text-quasi-noir text-base">
+                              {criteres.cautionMois} mois
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
 
-              {/* Badges de caractéristiques */}
-              {(bien.nb_chambres || bien.superficie) && (
-                <div className="flex flex-wrap gap-4 pt-6 mt-6 border-t border-slate-100">
-                  {bien.nb_chambres && (
-                    <div className="flex items-center gap-3.5 bg-sable-fond px-5 py-3.5 rounded-2xl border border-slate-200/70">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center">
-                        <BedDouble className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-ardoise-gris font-bold uppercase tracking-wide">
-                          Chambres
-                        </p>
-                        <p className="font-display font-black text-quasi-noir text-lg">
-                          {bien.nb_chambres} chambre{bien.nb_chambres > 1 ? 's' : ''}
-                        </p>
-                      </div>
+                      {criteres.avanceMois ? (
+                        <div className="bg-sable-fond p-4 rounded-2xl border border-slate-200/80 flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center shrink-0">
+                            <Wallet className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-ardoise-gris">
+                              Avance loyer
+                            </p>
+                            <p className="font-display font-black text-quasi-noir text-base">
+                              {criteres.avanceMois} mois
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {bien.transaction === 'location' && totalMoisEntree > 0 ? (
+                        <div className="bg-indigo-principal/5 p-4 rounded-2xl border border-indigo-principal/20 flex items-center gap-3">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-principal">
+                              Budget d&apos;entrée ({totalMoisEntree} mois)
+                            </p>
+                            <p className="font-display font-black text-indigo-principal text-base">
+                              {(bien.prix * totalMoisEntree).toLocaleString('fr-FR')} FCFA
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {criteres.papierTerrain ? (
+                        <div className="sm:col-span-2 bg-emeraude/10 p-4 rounded-2xl border border-emeraude/25 flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-white text-emeraude flex items-center justify-center shrink-0 shadow-2xs">
+                            <FileCheck2 className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-emeraude">
+                              Document juridique
+                            </p>
+                            <p className="font-display font-black text-quasi-noir text-base">
+                              {formatPapierLabel(criteres.papierTerrain)}
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   )}
-                  {bien.superficie && (
-                    <div className="flex items-center gap-3.5 bg-sable-fond px-5 py-3.5 rounded-2xl border border-slate-200/70">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-principal flex items-center justify-center">
-                        <Maximize2 className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-ardoise-gris font-bold uppercase tracking-wide">
-                          Superficie
-                        </p>
-                        <p className="font-display font-black text-quasi-noir text-lg">
-                          {bien.superficie} m²
-                        </p>
-                      </div>
+
+                  {(criteres.woyofal ||
+                    criteres.eauCourante ||
+                    criteres.meuble ||
+                    criteres.gardiennage ||
+                    criteres.groupeElectrogene) && (
+                    <div className="flex flex-wrap gap-2.5">
+                      {criteres.woyofal && (
+                        <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200/80 text-xs font-bold text-quasi-noir">
+                          <Zap className="w-4 h-4 text-safran-accent" />
+                          Compteur Woyofal individuel
+                        </span>
+                      )}
+                      {criteres.eauCourante && (
+                        <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200/80 text-xs font-bold text-quasi-noir">
+                          <Droplets className="w-4 h-4 text-indigo-principal" />
+                          Eau Sen&apos;Eau / Réserve 24h/24
+                        </span>
+                      )}
+                      {criteres.meuble && (
+                        <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200/80 text-xs font-bold text-quasi-noir">
+                          <Sofa className="w-4 h-4 text-indigo-principal" />
+                          Logement meublé
+                        </span>
+                      )}
+                      {criteres.gardiennage && (
+                        <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200/80 text-xs font-bold text-quasi-noir">
+                          <ShieldCheck className="w-4 h-4 text-emeraude" />
+                          Gardiennage / Sécurité
+                        </span>
+                      )}
+                      {criteres.groupeElectrogene && (
+                        <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200/80 text-xs font-bold text-quasi-noir">
+                          <SunMedium className="w-4 h-4 text-safran-accent" />
+                          Groupe électrogène / Solaire
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
+              </FadeIn>
+            )}
 
             {/* Description du bien */}
-            {bien.description && (
-              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
-                <h2 className="font-display font-black mb-4 text-quasi-noir text-xl sm:text-2xl">
-                  Description & Détails du bien
-                </h2>
-                <div className="text-quasi-noir/85 whitespace-pre-line leading-relaxed text-base sm:text-lg">
-                  {bien.description}
+            {cleanDescription && (
+              <FadeIn delay={0.14}>
+                <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+                  <h2 className="font-display font-black mb-4 text-quasi-noir text-xl sm:text-2xl">
+                    Description &amp; Détails du bien
+                  </h2>
+                  <div className="text-quasi-noir/85 whitespace-pre-line leading-relaxed text-base sm:text-lg">
+                    {cleanDescription}
+                  </div>
                 </div>
-              </div>
+              </FadeIn>
             )}
 
             {/* Section Confiance & Fiabilité */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
-              <h2 className="font-display font-black mb-4 text-quasi-noir text-xl sm:text-2xl flex items-center gap-2">
-                <Shield className="w-6 h-6 text-indigo-principal" />
-                Confiance & Fiabilité de l&apos;annonce
-              </h2>
-              <div className="flex flex-col sm:flex-row items-center gap-6 mb-6">
-                <div className="shrink-0 relative w-22 h-22">
-                  <svg viewBox="0 0 36 36" className="w-22 h-22 stroke-current text-indigo-principal">
-                    <path
-                      className="text-slate-100"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      strokeWidth="3.5"
-                    />
-                    <path
-                      className="text-emeraude"
-                      strokeDasharray={`${scoreConfiance}, 100`}
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      strokeWidth="3.5"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-xl font-black text-quasi-noir">{scoreConfiance}%</span>
+            <FadeIn delay={0.18}>
+              <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+                <h2 className="font-display font-black mb-4 text-quasi-noir text-xl sm:text-2xl flex items-center gap-2">
+                  <Shield className="w-6 h-6 text-indigo-principal" />
+                  Confiance &amp; Fiabilité de l&apos;annonce
+                </h2>
+                <div className="flex flex-col sm:flex-row items-center gap-6 mb-6">
+                  <div className="shrink-0 relative w-22 h-22">
+                    <svg viewBox="0 0 36 36" className="w-22 h-22 stroke-current text-indigo-principal">
+                      <path
+                        className="text-slate-100"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                        fill="none"
+                        strokeWidth="3.5"
+                      />
+                      <path
+                        className="text-emeraude"
+                        strokeDasharray={`${scoreConfiance}, 100`}
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                        fill="none"
+                        strokeWidth="3.5"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-xl font-black text-quasi-noir">{scoreConfiance}%</span>
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-quasi-noir mb-1">
+                      Indice de transparence : {scoreConfiance}/100
+                    </h3>
+                    <p className="text-ardoise-gris text-sm leading-relaxed">
+                      Calculé selon les photos fournies, la précision de l&apos;adresse au Sénégal et la vérification du propriétaire.
+                    </p>
                   </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-quasi-noir mb-1">
-                    Indice de transparence : {scoreConfiance}/100
-                  </h3>
-                  <p className="text-ardoise-gris text-sm leading-relaxed">
-                    Calculé selon les photos fournies, la précision de l&apos;adresse au Sénégal et la vérification du propriétaire.
-                  </p>
+
+                <div className="flex flex-wrap gap-2">
+                  {bien.profiles?.is_verified && (
+                    <BadgeConfiance type={bien.profiles?.type_compte === 'agence' ? 'agence' : 'owner'} />
+                  )}
+                  {bien.photos_verified && <BadgeConfiance type="photos" />}
+                  {bien.availability_confirmed_at && <BadgeConfiance type="availability" />}
+                  {scoreConfiance >= 80 && <BadgeConfiance type="annonce" />}
                 </div>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                {bien.profiles?.is_verified && (
-                  <BadgeConfiance type={bien.profiles?.type_compte === 'agence' ? 'agence' : 'owner'} />
-                )}
-                {bien.photos_verified && <BadgeConfiance type="photos" />}
-                {bien.availability_confirmed_at && <BadgeConfiance type="availability" />}
-                {scoreConfiance >= 80 && <BadgeConfiance type="annonce" />}
-              </div>
-            </div>
+            </FadeIn>
           </div>
 
           {/* Colonne latérale (Prix & Contact - Sticky) */}
           <div className="lg:col-span-5 xl:col-span-4 relative">
-            <div className="sticky top-24 space-y-6">
+            <FadeIn delay={0.14} className="sticky top-24 space-y-6">
               <div className="bg-white rounded-3xl shadow-xl border border-slate-200/90 p-6 sm:p-7">
                 {/* Encart Prix en FCFA */}
                 <div className="mb-6 pb-5 border-b border-slate-100">
@@ -431,7 +522,10 @@ export default async function AnnoncePage({
 
                 {/* Conseil Anti-Arnaque spécifique au Sénégal */}
                 <div className="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs leading-relaxed">
-                  <p className="font-black mb-1">🛡️ Conseil de sécurité au Sénégal :</p>
+                  <p className="font-black mb-1 flex items-center gap-1.5">
+                    <Shield className="w-4 h-4 text-amber-700 shrink-0" />
+                    Conseil de sécurité au Sénégal :
+                  </p>
                   <p>
                     Ne payez <strong>jamais d&apos;avance par Wave ou Orange Money</strong> pour « réserver » ou « visiter » avant d&apos;avoir visité le bien sur place.
                   </p>
@@ -444,14 +538,33 @@ export default async function AnnoncePage({
 
                 {/* Formulaire de Demande de Visite */}
                 <div id="contact-form" className="pt-6 border-t border-slate-200/80">
-                  <h2 className="text-lg font-black text-quasi-noir mb-4">
-                    Laisser mes coordonnées au propriétaire
-                  </h2>
-                  <FormulaireContact bienId={bien.id} />
-                  <BoutonSignaler bienId={bien.id} />
+                  {bien.est_exemple ? (
+                    <div className="text-center space-y-3 bg-sable-fond p-5 rounded-2xl border border-slate-200/80">
+                      <p className="font-display font-black text-quasi-noir text-base">
+                        Vous êtes propriétaire au Sénégal ?
+                      </p>
+                      <p className="text-xs text-ardoise-gris leading-relaxed">
+                        Remplacez cette annonce d&apos;exemple par votre propre maison, appartement ou terrain gratuitement !
+                      </p>
+                      <Link
+                        href="/mes-annonces/nouveau"
+                        className="btn-shimmer w-full inline-flex items-center justify-center rounded-xl bg-indigo-principal text-white font-black py-3 px-4 text-xs sm:text-sm shadow-md"
+                      >
+                        Publier mon annonce 100 % gratuit
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      <h2 className="text-lg font-black text-quasi-noir mb-4">
+                        Laisser mes coordonnées au propriétaire
+                      </h2>
+                      <FormulaireContact bienId={bien.id} />
+                      <BoutonSignaler bienId={bien.id} />
+                    </>
+                  )}
                 </div>
               </div>
-            </div>
+            </FadeIn>
           </div>
         </div>
       </div>
@@ -468,7 +581,7 @@ export default async function AnnoncePage({
         </div>
         <a
           href="#contact-form"
-          className="bg-indigo-principal text-white font-black py-2.5 px-6 rounded-xl hover:bg-indigo-800 transition-colors shadow-md text-sm"
+          className="btn-shimmer bg-indigo-principal text-white font-black py-2.5 px-6 rounded-xl hover:bg-indigo-800 transition-colors shadow-md text-sm"
         >
           Contacter le propriétaire
         </a>

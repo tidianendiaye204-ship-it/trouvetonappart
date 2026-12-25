@@ -56,6 +56,7 @@ export type Bien = {
   photos_verified?: boolean
   availability_confirmed_at?: string | null
   trust_score?: number
+  est_exemple?: boolean
   profiles?: Partial<Profile>
 }
 

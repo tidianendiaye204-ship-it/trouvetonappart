@@ -2,7 +2,14 @@
 
 import { useState } from 'react'
 import { StatutModeration } from '@/types'
-import { modererBien, sponsoriserBienManuel, modererBiensGroupes } from '@/app/actions/admin'
+import {
+  modererBien,
+  sponsoriserBienManuel,
+  modererBiensGroupes,
+  attribuerBienProprietaire,
+  supprimerBienAdmin,
+  supprimerBiensGroupesAdmin,
+} from '@/app/actions/admin'
 import { verifyPhotos } from '@/app/actions/verification'
 import {
   Home,
@@ -15,6 +22,9 @@ import {
   Search,
   MessageCircle,
   Phone,
+  UserCheck,
+  Edit,
+  Trash2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -23,7 +33,20 @@ import type { Bien } from '@/types'
 
 type FiltreAnnonce = StatutModeration | 'tout' | 'sponsorise'
 
-export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonces: Bien[] }) {
+type ProprietaireOption = {
+  id: string
+  nom: string
+  telephone: string | null
+  role: string
+}
+
+export default function ClientAnnoncesTable({
+  initialAnnonces,
+  proprietaires = [],
+}: {
+  initialAnnonces: Bien[]
+  proprietaires?: ProprietaireOption[]
+}) {
   const [annonces, setAnnonces] = useState(initialAnnonces)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [filtre, setFiltre] = useState<FiltreAnnonce>('tout')
@@ -111,6 +134,47 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
     setLoadingId(null)
   }
 
+  const handleAttributionProprietaire = async (bienId: string, nouveauProprietaireId: string) => {
+    const annonce = annonces.find((a) => a.id === bienId)
+    const cible = proprietaires.find((p) => p.id === nouveauProprietaireId)
+    if (!annonce || !cible || annonce.proprietaire_id === nouveauProprietaireId) return
+
+    if (
+      !confirm(
+        `Attribuer l'annonce "${annonce.titre}" au compte de ${cible.nom || 'ce propriétaire'}${
+          cible.telephone ? ` (${cible.telephone})` : ''
+        } ?`
+      )
+    ) {
+      return
+    }
+
+    setLoadingId(bienId)
+    const res = await attribuerBienProprietaire(bienId, nouveauProprietaireId)
+    if (res.success && res.proprietaire) {
+      setAnnonces(
+        annonces.map((a) =>
+          a.id === bienId
+            ? {
+                ...a,
+                proprietaire_id: nouveauProprietaireId,
+                profiles: {
+                  ...a.profiles,
+                  nom: res.proprietaire.nom,
+                  telephone: res.proprietaire.telephone,
+                  is_verified: res.proprietaire.is_verified,
+                },
+              }
+            : a
+        )
+      )
+      router.refresh()
+    } else {
+      alert(res.error || 'Impossible de réattribuer cette annonce.')
+    }
+    setLoadingId(null)
+  }
+
   const handleBulkModeration = async (nouveauStatut: StatutModeration) => {
     if (selectedIds.length === 0) return
     if (!confirm(`Voulez-vous vraiment passer ces ${selectedIds.length} annonces en "${nouveauStatut}" ?`)) return
@@ -125,6 +189,52 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
       router.refresh()
     } else {
       alert(res.error)
+    }
+    setLoadingId(null)
+  }
+
+  const handleSuppressionAdmin = async (bienId: string) => {
+    const annonce = annonces.find((a) => a.id === bienId)
+    if (!annonce) return
+
+    if (
+      !confirm(
+        `Supprimer définitivement l'annonce "${annonce.titre}" ? Cette action est irréversible.`
+      )
+    ) {
+      return
+    }
+
+    setLoadingId(bienId)
+    const res = await supprimerBienAdmin(bienId)
+    if (res.success) {
+      setAnnonces((prev) => prev.filter((a) => a.id !== bienId))
+      setSelectedIds((prev) => prev.filter((id) => id !== bienId))
+      router.refresh()
+    } else {
+      alert(res.error || 'Erreur lors de la suppression.')
+    }
+    setLoadingId(null)
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return
+    if (
+      !confirm(
+        `Supprimer définitivement ces ${selectedIds.length} annonce(s) ? Cette action est irréversible.`
+      )
+    ) {
+      return
+    }
+
+    setLoadingId('bulk')
+    const res = await supprimerBiensGroupesAdmin(selectedIds)
+    if (res.success) {
+      setAnnonces((prev) => prev.filter((a) => !selectedIds.includes(a.id)))
+      setSelectedIds([])
+      router.refresh()
+    } else {
+      alert(res.error || 'Erreur lors de la suppression groupée.')
     }
     setLoadingId(null)
   }
@@ -147,7 +257,7 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
 
   const FILTRES_LABELS: { id: FiltreAnnonce; label: string }[] = [
     { id: 'tout', label: `Toutes (${annonces.length})` },
-    { id: 'sponsorise', label: `⭐ 1ère page (${annonces.filter(isSponsoriseActive).length})` },
+    { id: 'sponsorise', label: `1ère page (${annonces.filter(isSponsoriseActive).length})` },
     { id: 'en_attente', label: `En attente (${annonces.filter((a) => a.statut_moderation === 'en_attente').length})` },
     { id: 'valide', label: 'Validées' },
     { id: 'rejete', label: 'Rejetées' },
@@ -242,15 +352,35 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                     </Link>
                   </div>
 
-                  {/* Proprio */}
-                  <div className="flex items-center justify-between bg-sable-fond rounded-xl px-3 py-2 text-xs">
-                    <span className="font-bold text-quasi-noir truncate">
-                      👤 {annonce.profiles?.nom || 'Propriétaire'}
-                    </span>
-                    {telProprio && (
-                      <a href={`tel:${telProprio}`} className="font-bold text-indigo-principal inline-flex items-center gap-1 shrink-0">
-                        <Phone className="w-3 h-3" /> {telProprio}
-                      </a>
+                  {/* Proprio + Attribution Conciergerie */}
+                  <div className="bg-sable-fond rounded-xl px-3 py-2.5 text-xs space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-quasi-noir truncate">
+                        {annonce.profiles?.nom || 'Propriétaire'}
+                      </span>
+                      {telProprio && (
+                        <a href={`tel:${telProprio}`} className="font-bold text-indigo-principal inline-flex items-center gap-1 shrink-0">
+                          <Phone className="w-3 h-3" /> {telProprio}
+                        </a>
+                      )}
+                    </div>
+                    {proprietaires.length > 0 && (
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
+                        <UserCheck className="w-3.5 h-3.5 text-indigo-principal shrink-0" />
+                        <select
+                          value={annonce.proprietaire_id || ''}
+                          disabled={loadingId === annonce.id}
+                          onChange={(e) => handleAttributionProprietaire(annonce.id, e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-quasi-noir outline-none focus:ring-1 focus:ring-indigo-principal"
+                          aria-label="Attribuer à un propriétaire"
+                        >
+                          {proprietaires.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.nom || 'Utilisateur'} {p.telephone ? `(${p.telephone})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
                   </div>
 
@@ -285,7 +415,7 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                       {estSponsorise && waProprio && (
                         <a
                           href={`https://wa.me/${waProprio}?text=${encodeURIComponent(
-                            `Bonjour ${annonce.profiles?.nom || ''}, votre annonce "${annonce.titre}" est maintenant en 1ère page sur TrouveTonAppart jusqu'au ${new Date(annonce.sponsorise_jusqu_a!).toLocaleDateString('fr-FR')} ! ⭐`
+                            `Bonjour ${annonce.profiles?.nom || ''}, votre annonce "${annonce.titre}" est maintenant en 1ère page sur TrouveTonAppart jusqu'au ${new Date(annonce.sponsorise_jusqu_a!).toLocaleDateString('fr-FR')}.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -338,6 +468,19 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                         <Ban className="w-3.5 h-3.5" /> Suspendre
                       </button>
                     )}
+                    <Link
+                      href={`/mes-annonces/${annonce.id}/edit`}
+                      className="inline-flex items-center justify-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-indigo-50 text-indigo-principal hover:bg-indigo-principal hover:text-white transition-colors"
+                    >
+                      <Edit className="w-3.5 h-3.5" /> Modifier
+                    </Link>
+                    <button
+                      onClick={() => handleSuppressionAdmin(annonce.id)}
+                      disabled={loadingId === annonce.id}
+                      className="inline-flex items-center justify-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                    </button>
                   </div>
                 </div>
               )
@@ -409,9 +552,27 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                       <td className="p-4 text-sm">
                         <p className="font-bold text-quasi-noir">{annonce.profiles?.nom || 'Propriétaire'}</p>
                         {telProprio && (
-                          <a href={`tel:${telProprio}`} className="text-xs text-indigo-principal font-semibold hover:underline">
+                          <a href={`tel:${telProprio}`} className="text-xs text-indigo-principal font-semibold hover:underline block">
                             {telProprio}
                           </a>
+                        )}
+                        {proprietaires.length > 0 && (
+                          <div className="mt-1.5 flex items-center gap-1">
+                            <UserCheck className="w-3.5 h-3.5 text-ardoise-gris shrink-0" />
+                            <select
+                              value={annonce.proprietaire_id || ''}
+                              disabled={loadingId === annonce.id}
+                              onChange={(e) => handleAttributionProprietaire(annonce.id, e.target.value)}
+                              className="max-w-44 bg-sable-fond hover:bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-quasi-noir outline-none focus:ring-1 focus:ring-indigo-principal cursor-pointer"
+                              title="Attribuer cette annonce à un autre compte propriétaire"
+                            >
+                              {proprietaires.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.nom || 'Utilisateur'} {p.telephone ? `(${p.telephone})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         )}
                       </td>
                       <td className="p-4">
@@ -457,7 +618,7 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                           {estSponsorise && waProprio && (
                             <a
                               href={`https://wa.me/${waProprio}?text=${encodeURIComponent(
-                                `Bonjour ${annonce.profiles?.nom || ''}, votre annonce "${annonce.titre}" est maintenant affichée en 1ère page sur TrouveTonAppart jusqu'au ${new Date(annonce.sponsorise_jusqu_a!).toLocaleDateString('fr-FR')} ! ⭐`
+                                `Bonjour ${annonce.profiles?.nom || ''}, votre annonce "${annonce.titre}" est maintenant affichée en 1ère page sur TrouveTonAppart jusqu'au ${new Date(annonce.sponsorise_jusqu_a!).toLocaleDateString('fr-FR')}.`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -534,6 +695,23 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
                               <Ban className="w-4 h-4" />
                             </button>
                           )}
+
+                          <Link
+                            href={`/mes-annonces/${annonce.id}/edit`}
+                            className="p-2 rounded-xl bg-indigo-50 text-indigo-principal hover:bg-indigo-principal hover:text-white transition-colors"
+                            title="Modifier l'annonce"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Link>
+
+                          <button
+                            onClick={() => handleSuppressionAdmin(annonce.id)}
+                            disabled={loadingId === annonce.id}
+                            className="p-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+                            title="Supprimer définitivement l'annonce"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -578,6 +756,13 @@ export default function ClientAnnoncesTable({ initialAnnonces }: { initialAnnonc
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white hover:bg-white hover:text-quasi-noir transition-colors text-xs font-black"
             >
               <Ban className="w-4 h-4" /> Suspendre
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              disabled={loadingId === 'bulk'}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-colors text-xs font-black cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" /> Supprimer
             </button>
           </div>
         </div>

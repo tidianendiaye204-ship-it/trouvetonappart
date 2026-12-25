@@ -38,8 +38,8 @@ export default async function NouveauBienPage() {
 
   // Si un jour APP_FREE_MODE est désactivé et que la limite est atteinte
   if (!autorise) {
-    const waMessageSolo = `Bonjour Admin TrouveTonAppart 👋\n\nJ'ai atteint ma limite de ${planActuel.maxBiens} biens sur mon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}).\n\nJe souhaite passer au forfait *Propriétaire (10 biens)* à *15 000 FCFA / mois* par Wave ou Orange Money.`
-    const waMessagePro = `Bonjour Admin TrouveTonAppart 👋\n\nJ'ai atteint ma limite de ${planActuel.maxBiens} biens sur mon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}).\n\nJe souhaite passer au forfait *Agence Pro (50 biens)* à *35 000 FCFA / mois* par Wave ou Orange Money.`
+    const waMessageSolo = `Bonjour Admin TrouveTonAppart,\n\nJ'ai atteint ma limite de ${planActuel.maxBiens} biens sur mon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}).\n\nJe souhaite passer au forfait *Propriétaire (10 biens)* à *15 000 FCFA / mois* par Wave ou Orange Money.`
+    const waMessagePro = `Bonjour Admin TrouveTonAppart,\n\nJ'ai atteint ma limite de ${planActuel.maxBiens} biens sur mon compte (${profile?.nom || ''}${profile?.telephone ? ` - ${profile.telephone}` : ''}).\n\nJe souhaite passer au forfait *Agence Pro (50 biens)* à *35 000 FCFA / mois* par Wave ou Orange Money.`
 
     return (
       <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
@@ -159,7 +159,7 @@ export default async function NouveauBienPage() {
           <div className="bg-sable-fond rounded-2xl p-5 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm font-black text-quasi-noir">
-                💡 Comment activer votre abonnement en 2 minutes ?
+                Comment activer votre abonnement en 2 minutes ?
               </p>
               <p className="text-xs text-ardoise-gris leading-relaxed">
                 Envoyez le montant par <strong>Wave</strong> ou <strong>Orange Money</strong> au <strong>{ADMIN_PHONE_DISPLAY}</strong>, puis cliquez sur le bouton WhatsApp. L&apos;administrateur active immédiatement votre compte !

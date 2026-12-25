@@ -1,38 +1,41 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+
+const STORAGE_KEY = 'trouveappart_favoris'
+
+function readStoredFavoris(): string[] {
+  if (typeof window === 'undefined') return []
+  const stored = localStorage.getItem(STORAGE_KEY)
+  if (!stored) return []
+  try {
+    const parsed = JSON.parse(stored)
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch (e) {
+    console.error('Failed to parse favoris from local storage', e)
+    return []
+  }
+}
 
 export function useFavoris() {
   const [favoris, setFavoris] = useState<string[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
-    // Initial load from local storage
-    const stored = localStorage.getItem('trouveappart_favoris')
-    if (stored) {
-      try {
-        setFavoris(JSON.parse(stored))
-      } catch (e) {
-        console.error('Failed to parse favoris from local storage', e)
-      }
-    }
+    setFavoris(readStoredFavoris())
     setIsLoaded(true)
 
-    // Listen for changes from other tabs
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'trouveappart_favoris' && e.newValue) {
-        setFavoris(JSON.parse(e.newValue))
+      if (e.key === STORAGE_KEY) {
+        setFavoris(readStoredFavoris())
       }
     }
-    window.addEventListener('storage', handleStorage)
-    
-    // Custom event for same-tab updates
+
     const handleCustomEvent = () => {
-       const updated = localStorage.getItem('trouveappart_favoris')
-       if (updated) {
-         setFavoris(JSON.parse(updated))
-       }
+      setFavoris(readStoredFavoris())
     }
+
+    window.addEventListener('storage', handleStorage)
     window.addEventListener('favoris-updated', handleCustomEvent)
 
     return () => {
@@ -41,17 +44,26 @@ export function useFavoris() {
     }
   }, [])
 
-  const toggleFavori = (bienId: string) => {
-    setFavoris(prev => {
-      const isFav = prev.includes(bienId)
-      const newFavs = isFav ? prev.filter(id => id !== bienId) : [...prev, bienId]
-      localStorage.setItem('trouveappart_favoris', JSON.stringify(newFavs))
+  const toggleFavori = useCallback((bienId: string) => {
+    const current = readStoredFavoris()
+    const exists = current.includes(bienId)
+    const next = exists ? current.filter((id) => id !== bienId) : [...current, bienId]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    setFavoris(next)
+    queueMicrotask(() => {
       window.dispatchEvent(new Event('favoris-updated'))
-      return newFavs
     })
-  }
+  }, [])
 
-  const isFavori = (bienId: string) => favoris.includes(bienId)
+  const clearInvalidFavoris = useCallback((validIds: string[]) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(validIds))
+    setFavoris(validIds)
+    queueMicrotask(() => {
+      window.dispatchEvent(new Event('favoris-updated'))
+    })
+  }, [])
 
-  return { favoris, toggleFavori, isFavori, isLoaded }
+  const isFavori = useCallback((bienId: string) => favoris.includes(bienId), [favoris])
+
+  return { favoris, toggleFavori, clearInvalidFavoris, isFavori, isLoaded }
 }
