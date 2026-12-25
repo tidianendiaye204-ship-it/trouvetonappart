@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import type { Bien, BienImage } from '@/types'
+import type { Bien, BienImage, Transaction, TypeBien } from '@/types'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import imageCompression from 'browser-image-compression'
@@ -13,758 +13,856 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { bienSchema, BienFormData } from '@/lib/validations/bien.schema'
 import { canAddBien, getPlanDetails } from '@/lib/config/pricing'
 import {
-    DndContext,
-    closestCenter,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-    DragEndEvent,
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
 } from '@dnd-kit/core'
 import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    rectSortingStrategy,
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Zap, Droplets, Sofa, ShieldCheck, SunMedium, FileCheck2, UserCheck } from 'lucide-react'
 import {
-    CriteresSenegal,
-    PapierTerrain,
-    parseDescriptionWithCriteres,
-    serializeDescriptionWithCriteres,
+  Building2,
+  Camera,
+  Check,
+  Droplets,
+  FileCheck2,
+  GripVertical,
+  Home,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Sofa,
+  SunMedium,
+  UserCheck,
+  X,
+  Zap,
+} from 'lucide-react'
+import {
+  CriteresSenegal,
+  PapierTerrain,
+  parseDescriptionWithCriteres,
+  serializeDescriptionWithCriteres,
 } from '@/lib/utils/criteresSenegal'
 import {
-    ajouterImageBienAdmin,
-    modifierBienAdmin,
-    reordonnerImagesBienAdmin,
-    supprimerImageBienAdmin,
+  ajouterImageBienAdmin,
+  modifierBienAdmin,
+  reordonnerImagesBienAdmin,
+  supprimerImageBienAdmin,
 } from '@/app/actions/admin'
 
+const INPUT_BASE =
+  'w-full px-4 py-3 rounded-2xl bg-sable-fond/80 border border-slate-200/90 text-quasi-noir text-sm font-semibold placeholder:text-ardoise-gris/50 placeholder:font-normal outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10'
+
+const LABEL_BASE = 'block text-xs font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5'
+
 export default function FormulaireBien({
-    bien,
-    redirectAfterSave,
+  bien,
+  redirectAfterSave,
 }: {
-    bien?: Partial<Bien> & { biens_images?: BienImage[] }
-    redirectAfterSave?: string
+  bien?: Partial<Bien> & { biens_images?: BienImage[] }
+  redirectAfterSave?: string
 }) {
-    const router = useRouter()
-    const supabase = createClient()
-    const isEditMode = !!bien
-    const parsedInitial = React.useMemo(
-        () => parseDescriptionWithCriteres(bien?.description),
-        [bien?.description]
-    )
-    const [criteres, setCriteres] = useState<CriteresSenegal>(parsedInitial.criteres)
+  const router = useRouter()
+  const supabase = createClient()
+  const isEditMode = !!bien
+  const parsedInitial = React.useMemo(
+    () => parseDescriptionWithCriteres(bien?.description),
+    [bien?.description]
+  )
+  const [criteres, setCriteres] = useState<CriteresSenegal>(parsedInitial.criteres)
 
-    const {
-        register,
-        handleSubmit,
-        setValue,
-        watch,
-        formState: { errors, isSubmitting }
-    } = useForm<BienFormData>({
-        resolver: zodResolver(bienSchema) as unknown as import("react-hook-form").Resolver<BienFormData>,
-        defaultValues: {
-            titre: bien?.titre || '',
-            type: bien?.type || 'appartement',
-            transaction: bien?.transaction || 'location',
-            prix: bien?.prix || undefined,
-            superficie: bien?.superficie || undefined,
-            nb_chambres: bien?.nb_chambres || undefined,
-            statut: bien?.statut || 'disponible',
-            publie: bien?.publie ?? true,
-            description: parsedInitial.cleanDescription,
-            adresse: bien?.adresse || undefined,
-            ville: bien?.ville || undefined,
-            quartier: bien?.quartier || undefined,
-            latitude: bien?.latitude || undefined,
-            longitude: bien?.longitude || undefined,
-            telephone: bien?.telephone || '',
-            whatsapp: bien?.whatsapp || '',
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<BienFormData>({
+    resolver: zodResolver(bienSchema) as unknown as import('react-hook-form').Resolver<BienFormData>,
+    defaultValues: {
+      titre: bien?.titre || '',
+      type: bien?.type || 'appartement',
+      transaction: bien?.transaction || 'location',
+      prix: bien?.prix || undefined,
+      superficie: bien?.superficie || undefined,
+      nb_chambres: bien?.nb_chambres || undefined,
+      statut: bien?.statut || 'disponible',
+      publie: bien?.publie ?? true,
+      description: parsedInitial.cleanDescription,
+      adresse: bien?.adresse || undefined,
+      ville: bien?.ville || undefined,
+      quartier: bien?.quartier || undefined,
+      latitude: bien?.latitude || undefined,
+      longitude: bien?.longitude || undefined,
+      telephone: bien?.telephone || '',
+      whatsapp: bien?.whatsapp || '',
+    },
+  })
+
+  const type = watch('type')
+  const transaction = watch('transaction')
+  const publie = watch('publie')
+  const adresseValue = watch('adresse')
+  const latitudeValue = watch('latitude')
+  const longitudeValue = watch('longitude')
+
+  const [anciennesImages, setAnciennesImages] = useState<BienImage[]>(bien?.biens_images || [])
+  const [images, setImages] = useState<File[]>([])
+  const [previews, setPreviews] = useState<string[]>([])
+
+  const dndSensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [isDeletingImg, setIsDeletingImg] = useState(false)
+  const [isAdminUser, setIsAdminUser] = useState(false)
+  const [ownerOptions, setOwnerOptions] = useState<
+    { id: string; nom: string; telephone: string | null }[]
+  >([])
+  const [targetOwnerId, setTargetOwnerId] = useState<string>(bien?.proprietaire_id || '')
+
+  React.useEffect(() => {
+    let active = true
+    async function loadAdminConcierge() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user || !active) return
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+      if (prof?.role === 'admin' && active) {
+        setIsAdminUser(true)
+        if (!bien?.proprietaire_id) {
+          setTargetOwnerId(user.id)
         }
-    })
-
-    const type = watch('type')
-    const transaction = watch('transaction')
-    const adresseValue = watch('adresse')
-    const latitudeValue = watch('latitude')
-    const longitudeValue = watch('longitude')
-    
-    const [anciennesImages, setAnciennesImages] = useState<BienImage[]>(bien?.biens_images || [])
-    const [images, setImages] = useState<File[]>([])
-    const [previews, setPreviews] = useState<string[]>([])
-
-    const dndSensors = useSensors(
-        useSensor(PointerSensor),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-    )
-
-    const [erreur, setErreur] = useState<string | null>(null)
-    const [isDeletingImg, setIsDeletingImg] = useState(false)
-    const [isAdminUser, setIsAdminUser] = useState(false)
-    const [ownerOptions, setOwnerOptions] = useState<{ id: string; nom: string; telephone: string | null }[]>([])
-    const [targetOwnerId, setTargetOwnerId] = useState<string>(bien?.proprietaire_id || '')
-
-    React.useEffect(() => {
-        let active = true
-        async function loadAdminConcierge() {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user || !active) return
-            const { data: prof } = await supabase
-                .from('profiles')
-                .select('role')
-                .eq('id', user.id)
-                .single()
-            if (prof?.role === 'admin' && active) {
-                setIsAdminUser(true)
-                if (!bien?.proprietaire_id) {
-                    setTargetOwnerId(user.id)
-                }
-                const { data: allOwners } = await supabase
-                    .from('profiles')
-                    .select('id, nom, telephone')
-                    .order('nom', { ascending: true })
-                if (allOwners && active) {
-                    setOwnerOptions(allOwners)
-                }
-            }
+        const { data: allOwners } = await supabase
+          .from('profiles')
+          .select('id, nom, telephone')
+          .order('nom', { ascending: true })
+        if (allOwners && active) {
+          setOwnerOptions(allOwners)
         }
-        loadAdminConcierge()
-        return () => {
-            active = false
-        }
-    }, [supabase, bien?.proprietaire_id])
+      }
+    }
+    loadAdminConcierge()
+    return () => {
+      active = false
+    }
+  }, [supabase, bien?.proprietaire_id])
 
-    async function onSubmit(data: BienFormData) {
-        setErreur(null)
+  async function onSubmit(data: BienFormData) {
+    setErreur(null)
 
-        if (!data.adresse) {
-            setErreur("Veuillez taper le nom du quartier ou de la ville et cliquer sur l'adresse proposée.")
-            return
-        }
-
-        try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) {
-                setErreur('Vous devez être connecté.')
-                return
-            }
-
-            let bienId = bien?.id
-            const assignedOwnerId = isAdminUser && targetOwnerId ? targetOwnerId : user.id
-            const payload = {
-                ...data,
-                description: serializeDescriptionWithCriteres(data.description || '', criteres),
-                ...(isAdminUser && targetOwnerId ? { proprietaire_id: assignedOwnerId } : {}),
-            }
-
-            if (isEditMode) {
-                if (isAdminUser && bienId) {
-                    const resAdmin = await modifierBienAdmin(bienId, payload as Record<string, unknown>)
-                    if (!resAdmin.success) throw new Error(resAdmin.error || 'Erreur de modification admin.')
-                } else {
-                    const { error: erreurBien } = await supabase
-                        .from('biens')
-                        .update(payload)
-                        .eq('id', bienId)
-
-                    if (erreurBien) throw erreurBien
-                }
-            } else {
-                // Vérification de la limite de biens selon le forfait (3 biens gratuits par défaut)
-                const [{ data: profile }, { count: nbBiens }] = await Promise.all([
-                    supabase.from('profiles').select('role, plan_nom').eq('id', user.id).single(),
-                    supabase.from('biens').select('*', { count: 'exact', head: true }).eq('proprietaire_id', user.id),
-                ])
-
-                if (profile?.role !== 'admin' && !canAddBien(profile?.plan_nom, nbBiens || 0)) {
-                    const plan = getPlanDetails(profile?.plan_nom)
-                    setErreur(`Limite atteinte (${nbBiens}/${plan.maxBiens} biens sur votre forfait ${plan.displayName}). Passez au forfait mensuel pour ajouter d'autres biens.`)
-                    router.refresh()
-                    return
-                }
-
-                const { data: newBien, error: erreurBien } = await supabase
-                    .from('biens')
-                    .insert({
-                        ...payload,
-                        proprietaire_id: assignedOwnerId,
-                    })
-                    .select()
-                    .single()
-
-                if (erreurBien) throw erreurBien
-                bienId = newBien.id
-            }
-
-            if (images.length > 0) {
-                const lastOrdre = anciennesImages.length > 0 
-                    ? Math.max(...anciennesImages.map(img => img.ordre)) 
-                    : -1;
-
-                const optionsCompression = {
-                    maxSizeMB: 0.4,
-                    maxWidthOrHeight: 1600,
-                    useWebWorker: true,
-                    fileType: 'image/webp'
-                };
-
-                for (let i = 0; i < images.length; i++) {
-                    const fichierOriginal = images[i]
-                    let fichier = fichierOriginal;
-                    
-                    try {
-                        fichier = await imageCompression(fichierOriginal, optionsCompression);
-                    } catch (error) {
-                        console.error('Erreur lors de la compression', error);
-                    }
-                    
-                    const extension = optionsCompression.fileType === 'image/webp' ? '.webp' : '';
-                    const nomFichier = fichier.name.replace(/\.[^/.]+$/, "") + extension;
-                    const chemin = `${bienId}/${Date.now()}-${nomFichier}`
-
-                    const { error: erreurUpload } = await supabase.storage
-                        .from('biens-images')
-                        .upload(chemin, fichier)
-
-                    if (erreurUpload) throw erreurUpload
-
-                    const { data: { publicUrl } } = supabase.storage.from('biens-images').getPublicUrl(chemin)
-
-                    if (isAdminUser && bienId) {
-                        const resImg = await ajouterImageBienAdmin(bienId, publicUrl, lastOrdre + 1 + i)
-                        if (!resImg.success) throw new Error(resImg.error)
-                    } else {
-                        await supabase.from('biens_images').insert({
-                            bien_id: bienId,
-                            url: publicUrl,
-                            ordre: lastOrdre + 1 + i,
-                        })
-                    }
-                }
-            }
-
-            router.push(redirectAfterSave || `/mes-annonces`)
-            router.refresh()
-        } catch (err) {
-            setErreur(err instanceof Error ? err.message : 'Une erreur est survenue.')
-        }
+    if (!data.adresse) {
+      setErreur('Sélectionnez le quartier ou la ville dans la liste proposée.')
+      return
     }
 
-    async function handleDeleteAncienneImage(imageId: string, e: React.MouseEvent) {
-        e.preventDefault()
-        if (confirm("Voulez-vous vraiment supprimer cette photo ?")) {
-            setIsDeletingImg(true)
-            try {
-                if (isAdminUser) {
-                    const resDel = await supprimerImageBienAdmin(imageId)
-                    if (!resDel.success) throw new Error(resDel.error)
-                } else {
-                    await supabase.from('biens_images').delete().eq('id', imageId)
-                }
-                setAnciennesImages(prev => prev.filter(img => img.id !== imageId))
-            } catch (err) {
-                console.error(err)
-            } finally {
-                setIsDeletingImg(false)
-            }
-        }
-    }
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) {
+        setErreur('Session expirée. Veuillez vous reconnecter.')
+        return
+      }
 
-    async function handleDragEnd(event: DragEndEvent) {
-        const { active, over } = event
-        if (!over || active.id === over.id) return
+      let bienId = bien?.id
+      const assignedOwnerId = isAdminUser && targetOwnerId ? targetOwnerId : user.id
+      const payload = {
+        ...data,
+        description: serializeDescriptionWithCriteres(data.description || '', criteres),
+        ...(isAdminUser && targetOwnerId ? { proprietaire_id: assignedOwnerId } : {}),
+      }
 
-        const oldIndex = anciennesImages.findIndex((img) => img.id === active.id)
-        const newIndex = anciennesImages.findIndex((img) => img.id === over.id)
-        const newOrder = arrayMove(anciennesImages, oldIndex, newIndex)
-
-        setAnciennesImages(newOrder)
-
-        if (isAdminUser) {
-            await reordonnerImagesBienAdmin(
-                newOrder
-                    .filter((img) => Boolean(img.id))
-                    .map((img, idx) => ({ id: img.id!, ordre: idx }))
-            )
+      if (isEditMode) {
+        if (isAdminUser && bienId) {
+          const resAdmin = await modifierBienAdmin(bienId, payload as Record<string, unknown>)
+          if (!resAdmin.success) throw new Error(resAdmin.error || 'Erreur de modification admin.')
         } else {
-            await Promise.all(
-                newOrder.map((img, idx) =>
-                    supabase.from('biens_images').update({ ordre: idx }).eq('id', img.id)
-                )
-            )
+          const { error: erreurBien } = await supabase
+            .from('biens')
+            .update(payload)
+            .eq('id', bienId)
+
+          if (erreurBien) throw erreurBien
         }
+      } else {
+        const [{ data: profile }, { count: nbBiens }] = await Promise.all([
+          supabase.from('profiles').select('role, plan_nom').eq('id', user.id).single(),
+          supabase
+            .from('biens')
+            .select('*', { count: 'exact', head: true })
+            .eq('proprietaire_id', user.id),
+        ])
+
+        if (profile?.role !== 'admin' && !canAddBien(profile?.plan_nom, nbBiens || 0)) {
+          const plan = getPlanDetails(profile?.plan_nom)
+          setErreur(
+            `Limite atteinte (${nbBiens}/${plan.maxBiens} biens sur le forfait ${plan.displayName}).`
+          )
+          router.refresh()
+          return
+        }
+
+        const { data: newBien, error: erreurBien } = await supabase
+          .from('biens')
+          .insert({
+            ...payload,
+            proprietaire_id: assignedOwnerId,
+          })
+          .select()
+          .single()
+
+        if (erreurBien) throw erreurBien
+        bienId = newBien.id
+      }
+
+      if (images.length > 0) {
+        const lastOrdre =
+          anciennesImages.length > 0 ? Math.max(...anciennesImages.map((img) => img.ordre)) : -1
+
+        const optionsCompression = {
+          maxSizeMB: 0.4,
+          maxWidthOrHeight: 1600,
+          useWebWorker: true,
+          fileType: 'image/webp',
+        }
+
+        for (let i = 0; i < images.length; i++) {
+          const fichierOriginal = images[i]
+          let fichier = fichierOriginal
+
+          try {
+            fichier = await imageCompression(fichierOriginal, optionsCompression)
+          } catch (error) {
+            console.error('Erreur compression image:', error)
+          }
+
+          const extension = optionsCompression.fileType === 'image/webp' ? '.webp' : ''
+          const nomFichier = fichier.name.replace(/\.[^/.]+$/, '') + extension
+          const chemin = `${bienId}/${Date.now()}-${nomFichier}`
+
+          const { error: erreurUpload } = await supabase.storage
+            .from('biens-images')
+            .upload(chemin, fichier)
+
+          if (erreurUpload) throw erreurUpload
+
+          const {
+            data: { publicUrl },
+          } = supabase.storage.from('biens-images').getPublicUrl(chemin)
+
+          if (isAdminUser && bienId) {
+            const resImg = await ajouterImageBienAdmin(bienId, publicUrl, lastOrdre + 1 + i)
+            if (!resImg.success) throw new Error(resImg.error)
+          } else {
+            await supabase.from('biens_images').insert({
+              bien_id: bienId,
+              url: publicUrl,
+              ordre: lastOrdre + 1 + i,
+            })
+          }
+        }
+      }
+
+      router.push(redirectAfterSave || `/mes-annonces`)
+      router.refresh()
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : 'Une erreur est survenue.')
     }
+  }
 
-    return (
-        <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6 max-w-xl">
-            {isAdminUser && ownerOptions.length > 0 && (
-                <div className="bg-indigo-50/80 border border-indigo-200 p-4 rounded-2xl space-y-2">
-                    <label className="text-xs font-black uppercase tracking-wider text-indigo-principal flex items-center gap-1.5">
-                        <UserCheck className="w-4 h-4" />
-                        Mode Conciergerie Admin — Compte propriétaire rattaché
-                    </label>
-                    <p className="text-xs text-indigo-950/80">
-                        Vous pouvez publier cette annonce pour vous-même ou la rattacher directement au compte d&apos;un propriétaire inscrit.
-                    </p>
-                    <select
-                        value={targetOwnerId}
-                        onChange={(e) => setTargetOwnerId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-indigo-200 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
-                    >
-                        {ownerOptions.map((o) => (
-                            <option key={o.id} value={o.id}>
-                                {o.nom || 'Utilisateur'} {o.telephone ? `— ${o.telephone}` : ''}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            )}
+  async function handleDeleteAncienneImage(imageId: string, e: React.MouseEvent) {
+    e.preventDefault()
+    if (confirm('Supprimer cette photo ?')) {
+      setIsDeletingImg(true)
+      try {
+        if (isAdminUser) {
+          const resDel = await supprimerImageBienAdmin(imageId)
+          if (!resDel.success) throw new Error(resDel.error)
+        } else {
+          await supabase.from('biens_images').delete().eq('id', imageId)
+        }
+        setAnciennesImages((prev) => prev.filter((img) => img.id !== imageId))
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setIsDeletingImg(false)
+      }
+    }
+  }
 
-            {isEditMode && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-sable-fond/60 p-4 rounded-2xl border border-ardoise-gris/15">
-                    <div>
-                        <label className="block text-sm font-bold mb-1.5 text-quasi-noir">État actuel du bien</label>
-                        <select
-                            {...register('statut')}
-                            className="w-full px-4 py-3 border-transparent bg-white rounded-2xl focus:ring-2 focus:ring-indigo-principal transition-all ring-1 ring-black/5 outline-none text-quasi-noir font-bold"
-                        >
-                            <option value="disponible">Disponible</option>
-                            <option value="reserve">Réservé</option>
-                            <option value="loue">Déjà Loué</option>
-                            <option value="vendu">Déjà Vendu</option>
-                        </select>
-                        {errors.statut && <p className="text-red-500 text-xs mt-1">{errors.statut.message}</p>}
-                    </div>
-                    <div className="flex items-center pt-6">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                {...register('publie')}
-                                className="w-5 h-5 text-indigo-principal rounded border-ardoise-gris/30 focus:ring-indigo-principal"
-                            />
-                            <span className="text-sm font-bold text-quasi-noir">Montrer cette annonce sur le site</span>
-                        </label>
-                    </div>
-                </div>
-            )}
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">1. Que voulez-vous faire ?</label>
-                    <select
-                        {...register('transaction')}
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir font-bold"
-                    >
-                        <option value="location">Mettre en location (Louer)</option>
-                        <option value="vente">Mettre en vente (Vendre)</option>
-                    </select>
-                    {errors.transaction && <p className="text-red-500 text-xs mt-1">{errors.transaction.message}</p>}
-                </div>
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">2. Quel type de bien ?</label>
-                    <select
-                        {...register('type')}
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir font-bold"
-                    >
-                        <option value="appartement">Appartement / Chambre / Studio</option>
-                        <option value="maison">Maison / Villa</option>
-                        <option value="terrain">Terrain</option>
-                    </select>
-                    {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type.message}</p>}
-                </div>
-            </div>
+    const oldIndex = anciennesImages.findIndex((img) => img.id === active.id)
+    const newIndex = anciennesImages.findIndex((img) => img.id === over.id)
+    const newOrder = arrayMove(anciennesImages, oldIndex, newIndex)
 
-            <div>
-                <label className="block text-sm font-bold mb-1 text-quasi-noir">3. Titre de votre annonce</label>
-                <p className="text-xs text-ardoise-gris mb-2">Écrivez un titre simple (ex: Chambre-salon propre à Keur Massar ou Villa 4 chambres à Mbour)</p>
-                <input
-                    {...register('titre')}
-                    className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir placeholder:text-ardoise-gris/50"
-                    placeholder="Ex: Appartement 2 chambres + salon à Sacré-Cœur"
-                />
-                {errors.titre && <p className="text-red-500 text-xs mt-1">{errors.titre.message}</p>}
-            </div>
+    setAnciennesImages(newOrder)
 
-            <div>
-                <label className="block text-sm font-bold mb-1 text-quasi-noir">
-                    4. Où se trouve le bien ? (Ville ou Quartier au Sénégal) {isEditMode && '(tapez pour changer)'}
-                </label>
-                <p className="text-xs text-ardoise-gris mb-2">Tapez le nom du quartier (ex: Parcelles Assainies, Keur Massar, Thiès...) puis cliquez sur la proposition.</p>
-                {isEditMode && <div className="mb-2 text-sm font-bold text-indigo-principal">Adresse enregistrée : {bien.adresse}</div>}
-                <ChampAdresse 
-                    onSelect={(val) => {
-                        setValue('adresse', val?.adresse || undefined)
-                        setValue('ville', val?.ville || undefined)
-                        setValue('quartier', val?.quartier || undefined)
-                        setValue('latitude', val?.latitude || undefined)
-                        setValue('longitude', val?.longitude || undefined)
-                    }} 
-                />
-                {!adresseValue && !isEditMode && <p className="text-ardoise-gris/70 text-xs mt-1">Tapez et choisissez le quartier dans la liste qui s&apos;affiche.</p>}
-                
-                {latitudeValue && longitudeValue && (
-                    <div className="mt-4">
-                        <label className="block text-sm font-bold mb-1.5 text-quasi-noir">Position exacte sur la carte (vous pouvez déplacer le point)</label>
-                        <CartePinpoint
-                            latitude={latitudeValue}
-                            longitude={longitudeValue}
-                            onChange={(lat, lng) => {
-                                setValue('latitude', lat)
-                                setValue('longitude', lng)
-                            }}
-                        />
-                    </div>
-                )}
-            </div>
+    if (isAdminUser) {
+      await reordonnerImagesBienAdmin(
+        newOrder
+          .filter((img) => Boolean(img.id))
+          .map((img, idx) => ({ id: img.id!, ordre: idx }))
+      )
+    } else {
+      await Promise.all(
+        newOrder.map((img, idx) =>
+          supabase.from('biens_images').update({ ordre: idx }).eq('id', img.id)
+        )
+      )
+    }
+  }
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">
-                        {transaction === 'location' ? 'Loyer par mois (FCFA) *' : 'Prix de vente (FCFA) *'}
-                    </label>
-                    <input
-                        type="number"
-                        {...register('prix')}
-                        placeholder={transaction === 'location' ? 'Ex: 125000' : 'Ex: 15000000'}
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir font-bold"
-                    />
-                    {errors.prix && <p className="text-red-500 text-xs mt-1">{errors.prix.message}</p>}
-                </div>
-                {type !== 'terrain' && (
-                    <div>
-                        <label className="block text-sm font-bold mb-1.5 text-quasi-noir">Nombre de chambres</label>
-                        <input
-                            type="number"
-                            {...register('nb_chambres')}
-                            placeholder="Ex: 2"
-                            className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir"
-                        />
-                        {errors.nb_chambres && <p className="text-red-500 text-xs mt-1">{errors.nb_chambres.message}</p>}
-                    </div>
-                )}
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">Surface m² (optionnel)</label>
-                    <input
-                        type="number"
-                        {...register('superficie')}
-                        placeholder="Ex: 150"
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir"
-                    />
-                    {errors.superficie && <p className="text-red-500 text-xs mt-1">{errors.superficie.message}</p>}
-                </div>
-            </div>
+  const TYPES_BIEN: { value: TypeBien; label: string; icon: typeof Building2 }[] = [
+    { value: 'appartement', label: 'Appartement / Studio', icon: Building2 },
+    { value: 'maison', label: 'Maison / Villa', icon: Home },
+    { value: 'terrain', label: 'Terrain', icon: MapPin },
+  ]
 
-            {/* Conditions & Équipements pratiques au Sénégal */}
-            <div className="bg-sable-fond/70 p-5 rounded-2xl border border-slate-200/80 space-y-4">
-                <div>
-                    <p className="text-sm font-black text-quasi-noir">
-                        Conditions &amp; Équipements au Sénégal (Optionnel)
-                    </p>
-                    <p className="text-xs text-ardoise-gris mt-0.5">
-                        Cochez en 1 clic ce qui s&apos;applique : vos clients verront des informations claires dès l&apos;ouverture de l&apos;annonce.
-                    </p>
-                </div>
+  return (
+    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-6 w-full">
+      {/* Conciergerie Admin */}
+      {isAdminUser && ownerOptions.length > 0 && (
+        <div className="bg-indigo-50/70 border border-indigo-200/80 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label className="text-xs font-black uppercase tracking-wider text-indigo-principal flex items-center gap-1.5 shrink-0">
+            <UserCheck className="w-4 h-4" />
+            Compte propriétaire
+          </label>
+          <select
+            value={targetOwnerId}
+            onChange={(e) => setTargetOwnerId(e.target.value)}
+            className="w-full sm:max-w-xs px-3.5 py-2 bg-white rounded-xl border border-indigo-200 text-xs font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
+          >
+            {ownerOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nom || 'Utilisateur'} {o.telephone ? `(${o.telephone})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
-                {transaction === 'location' && type !== 'terrain' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-quasi-noir mb-1.5">
-                                Mois de caution demandés
-                            </label>
-                            <select
-                                value={criteres.cautionMois || ''}
-                                onChange={(e) =>
-                                    setCriteres((prev) => ({
-                                        ...prev,
-                                        cautionMois: e.target.value ? Number(e.target.value) : null,
-                                    }))
-                                }
-                                className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
-                            >
-                                <option value="">Non précisé</option>
-                                <option value="1">1 mois de caution</option>
-                                <option value="2">2 mois de caution</option>
-                                <option value="3">3 mois de caution</option>
-                            </select>
-                        </div>
+      {/* Barre État & Visibilité (Mode Édition) */}
+      {isEditMode && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-sable-fond/80 p-4 rounded-2xl border border-slate-200/80">
+          <div className="flex items-center gap-3 flex-1">
+            <span className="text-xs font-black uppercase tracking-wider text-ardoise-gris shrink-0">
+              Statut
+            </span>
+            <select
+              {...register('statut')}
+              className="px-3.5 py-2 bg-white rounded-xl border border-slate-200 text-xs font-black text-quasi-noir outline-none focus:border-indigo-principal"
+            >
+              <option value="disponible">Disponible</option>
+              <option value="reserve">Réservé</option>
+              <option value="loue">Déjà Loué</option>
+              <option value="vendu">Déjà Vendu</option>
+            </select>
+          </div>
 
-                        <div>
-                            <label className="block text-xs font-bold text-quasi-noir mb-1.5">
-                                Mois d&apos;avance (loyer d&apos;entrée)
-                            </label>
-                            <select
-                                value={criteres.avanceMois || ''}
-                                onChange={(e) =>
-                                    setCriteres((prev) => ({
-                                        ...prev,
-                                        avanceMois: e.target.value ? Number(e.target.value) : null,
-                                    }))
-                                }
-                                className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
-                            >
-                                <option value="">Non précisé</option>
-                                <option value="1">1 mois d&apos;avance</option>
-                                <option value="2">2 mois d&apos;avance</option>
-                                <option value="3">3 mois d&apos;avance</option>
-                            </select>
-                        </div>
-                    </div>
-                )}
+          <button
+            type="button"
+            onClick={() => setValue('publie', !publie)}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+              publie
+                ? 'bg-emeraude/12 text-emeraude border-emeraude/30'
+                : 'bg-white text-ardoise-gris border-slate-200'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${publie ? 'bg-emeraude' : 'bg-slate-300'}`}
+            />
+            {publie ? 'Visible sur le site' : 'Brouillon masqué'}
+          </button>
+        </div>
+      )}
 
-                {(type === 'terrain' || transaction === 'vente') && (
-                    <div>
-                        <label className="block text-xs font-bold text-quasi-noir mb-1.5 flex items-center gap-1.5">
-                            <FileCheck2 className="w-4 h-4 text-indigo-principal" />
-                            Nature juridique / Papier du bien
-                        </label>
-                        <select
-                            value={criteres.papierTerrain || ''}
-                            onChange={(e) =>
-                                setCriteres((prev) => ({
-                                    ...prev,
-                                    papierTerrain: (e.target.value as PapierTerrain) || null,
-                                }))
-                            }
-                            className="w-full px-3.5 py-2.5 bg-white rounded-xl ring-1 ring-black/10 text-sm font-bold text-quasi-noir outline-none focus:ring-2 focus:ring-indigo-principal"
-                        >
-                            <option value="">Non précisé</option>
-                            <option value="Titre Foncier">Titre Foncier individuel (TF)</option>
-                            <option value="Bail">Bail officiel</option>
-                            <option value="Deliberation">Délibération communale</option>
-                        </select>
-                    </div>
-                )}
-
-                {type !== 'terrain' && (
-                    <div>
-                        <p className="text-xs font-bold text-quasi-noir mb-2">
-                            Équipements disponibles sur place
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {[
-                                { key: 'woyofal' as const, label: 'Compteur Woyofal individuel', icon: Zap },
-                                { key: 'eauCourante' as const, label: "Eau Sen'Eau / Forage 24h/24", icon: Droplets },
-                                { key: 'meuble' as const, label: 'Logement meublé', icon: Sofa },
-                                { key: 'gardiennage' as const, label: 'Gardiennage / Sécurité', icon: ShieldCheck },
-                                { key: 'groupeElectrogene' as const, label: 'Groupe électrogène / Solaire', icon: SunMedium },
-                            ].map(({ key, label, icon: Icon }) => {
-                                const active = Boolean(criteres[key])
-                                return (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() =>
-                                            setCriteres((prev) => ({ ...prev, [key]: !prev[key] }))
-                                        }
-                                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                            active
-                                                ? 'bg-indigo-principal text-white border-indigo-principal shadow-xs'
-                                                : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
-                                        }`}
-                                    >
-                                        <Icon className="w-3.5 h-3.5" />
-                                        {label}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            <div>
-                <label className="block text-sm font-bold mb-1 text-quasi-noir">Détails supplémentaires (Description)</label>
-                <p className="text-xs text-ardoise-gris mb-2">Précisez par exemple : nombre de salles de bain, étage, conditions (caution/avance), proximité route...</p>
-                <textarea
-                    {...register('description')}
-                    rows={4}
-                    placeholder="Ex: Appartement au 1er étage, bien aéré, compteur Woyofal personnel, eau Sones disponible..."
-                    className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir"
-                />
-                {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description.message}</p>}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">Votre numéro pour les appels</label>
-                    <input
-                        type="tel"
-                        {...register('telephone')}
-                        placeholder="Ex: 77 123 45 67"
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir placeholder:text-ardoise-gris/50"
-                    />
-                    {errors.telephone && <p className="text-red-500 text-xs mt-1">{errors.telephone.message}</p>}
-                </div>
-                <div>
-                    <label className="block text-sm font-bold mb-1.5 text-quasi-noir">Votre numéro WhatsApp</label>
-                    <input
-                        type="tel"
-                        {...register('whatsapp')}
-                        placeholder="Ex: 77 123 45 67"
-                        className="w-full px-4 py-3 border-transparent bg-sable-fond rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all ring-1 ring-black/5 outline-none text-quasi-noir placeholder:text-ardoise-gris/50"
-                    />
-                    {errors.whatsapp && <p className="text-red-500 text-xs mt-1">{errors.whatsapp.message}</p>}
-                </div>
-            </div>
-
-            <div className="pt-2">
-                {isEditMode && anciennesImages.length > 0 && (
-                    <>
-                        <label className="block text-sm font-bold mb-1 text-quasi-noir">Photos déjà en ligne</label>
-                        <p className="text-xs text-ardoise-gris mb-3 flex items-center gap-1">
-                            <GripVertical className="w-3 h-3" /> Glissez pour changer l&apos;ordre — la 1ère photo est la couverture
-                        </p>
-                        <DndContext
-                            sensors={dndSensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={handleDragEnd}
-                        >
-                            <SortableContext
-                                items={anciennesImages.map((img) => img.id || img.url)}
-                                strategy={rectSortingStrategy}
-                            >
-                                <div className="flex gap-3 mb-4 overflow-x-auto pb-2 flex-wrap">
-                                    {anciennesImages.map((img: BienImage, idx: number) => (
-                                        <SortableImage
-                                            key={img.id || img.url}
-                                            img={img}
-                                            idx={idx}
-                                            onDelete={handleDeleteAncienneImage}
-                                        />
-                                    ))}
-                                </div>
-                            </SortableContext>
-                        </DndContext>
-                    </>
-                )}
-
-                <label className="block text-sm font-bold mb-2 text-quasi-noir">
-                    {isEditMode ? 'Ajouter d\'autres photos' : '5. Ajouter les photos du bien'}
-                </label>
-                <div className="relative border-2 border-dashed border-indigo-principal/40 bg-indigo-50/30 rounded-2xl p-8 hover:border-indigo-principal hover:bg-indigo-50/60 transition-colors group cursor-pointer flex flex-col items-center justify-center text-center">
-                    <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => {
-                            const files = Array.from(e.target.files ?? [])
-                            setImages(files)
-                            setPreviews(files.map((f) => URL.createObjectURL(f)))
-                        }}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                    />
-                    <div className="w-16 h-16 bg-indigo-principal/15 text-indigo-principal rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                        <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                    </div>
-                    <p className="text-quasi-noir font-bold mb-1 group-hover:text-indigo-principal transition-colors">
-                        Appuyez ici pour choisir les photos sur votre téléphone ou ordinateur
-                    </p>
-                    <p className="text-xs text-ardoise-gris">Les belles photos attirent 3 fois plus de clients !</p>
-
-                    {images.length > 0 && (
-                        <div className="mt-6 w-full border-t border-ardoise-gris/20 pt-4">
-                            <p className="text-xs font-bold text-indigo-principal uppercase tracking-wide mb-3 text-left">
-                                {images.length} photo{images.length > 1 ? 's' : ''} prête{images.length > 1 ? 's' : ''} à être envoyée{images.length > 1 ? 's' : ''}
-                            </p>
-                            <div className="flex flex-wrap gap-2 justify-start">
-                                {previews.map((src, idx) => (
-                                    <div key={src} className="relative w-20 h-20 shrink-0">
-                                        <img
-                                            src={src}
-                                            alt={`Aperçu ${idx + 1}`}
-                                            className="w-full h-full object-cover rounded-xl border border-ardoise-gris/20 shadow-sm"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation()
-                                                const newImages = images.filter((_, i) => i !== idx)
-                                                const newPreviews = previews.filter((_, i) => i !== idx)
-                                                setImages(newImages)
-                                                setPreviews(newPreviews)
-                                            }}
-                                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold text-xs hover:bg-red-600 shadow-sm z-20"
-                                        >
-                                            ×
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {erreur && <p className="text-red-600 bg-red-50 p-3 rounded-xl font-bold text-sm">{erreur}</p>}
-
-            <div className="pt-4 flex justify-end">
+      {/* BLOC 1 : TRANSACTION & TYPE DE BIEN (Sélecteurs tactiles visuels) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-5">
+          <label className={LABEL_BASE}>Opération</label>
+          <div className="grid grid-cols-2 gap-2 p-1 bg-sable-fond rounded-2xl border border-slate-200/80">
+            {(
+              [
+                { val: 'location', label: 'Location' },
+                { val: 'vente', label: 'Vente' },
+              ] as { val: Transaction; label: string }[]
+            ).map((item) => {
+              const active = transaction === item.val
+              return (
                 <button
-                    type="submit"
-                    disabled={isSubmitting || isDeletingImg}
-                    className="w-full sm:w-auto rounded-2xl bg-indigo-principal text-white px-8 py-4 font-bold hover:bg-indigo-600 transition-all active:scale-95 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer text-base"
+                  key={item.val}
+                  type="button"
+                  onClick={() => setValue('transaction', item.val)}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    active
+                      ? 'bg-indigo-principal text-white shadow-xs'
+                      : 'text-ardoise-gris hover:text-quasi-noir'
+                  }`}
                 >
-                    {isSubmitting ? (isEditMode ? 'Enregistrement en cours...' : 'Publication en cours...') : (isEditMode ? 'Enregistrer mes modifications' : "Publier mon annonce maintenant")}
+                  {item.label}
                 </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="md:col-span-7">
+          <label className={LABEL_BASE}>Catégorie</label>
+          <div className="grid grid-cols-3 gap-2">
+            {TYPES_BIEN.map((t) => {
+              const Icon = t.icon
+              const active = type === t.value
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setValue('type', t.value)}
+                  className={`py-2.5 px-2.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-quasi-noir text-white border-quasi-noir shadow-xs'
+                      : 'bg-sable-fond/80 text-quasi-noir border-slate-200/80 hover:bg-white hover:border-indigo-principal/40'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* BLOC 2 : TITRE & LOCALISATION */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className={LABEL_BASE}>Titre de l&apos;annonce *</label>
+          <input
+            {...register('titre')}
+            className={INPUT_BASE}
+            placeholder="Ex: Appartement F3 à Sacré-Cœur"
+          />
+          {errors.titre && (
+            <p className="text-red-500 text-xs font-semibold mt-1">{errors.titre.message}</p>
+          )}
+        </div>
+
+        <div>
+          <label className={LABEL_BASE}>
+            Quartier ou ville *{' '}
+            {isEditMode && adresseValue && (
+              <span className="text-indigo-principal normal-case font-bold">
+                ({adresseValue.split(',')[0]})
+              </span>
+            )}
+          </label>
+          <ChampAdresse
+            onSelect={(val) => {
+              setValue('adresse', val?.adresse || undefined)
+              setValue('ville', val?.ville || undefined)
+              setValue('quartier', val?.quartier || undefined)
+              setValue('latitude', val?.latitude || undefined)
+              setValue('longitude', val?.longitude || undefined)
+            }}
+          />
+        </div>
+      </div>
+
+      {latitudeValue && longitudeValue && (
+        <div className="rounded-2xl overflow-hidden border border-slate-200/80">
+          <CartePinpoint
+            latitude={latitudeValue}
+            longitude={longitudeValue}
+            onChange={(lat, lng) => {
+              setValue('latitude', lat)
+              setValue('longitude', lng)
+            }}
+          />
+        </div>
+      )}
+
+      {/* BLOC 3 : PRIX, CHAMBRES, SURFACE */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label className={LABEL_BASE}>
+            {transaction === 'location' ? 'Loyer mensuel *' : 'Prix de vente *'}
+          </label>
+          <div className="relative">
+            <input
+              type="number"
+              {...register('prix')}
+              placeholder={transaction === 'location' ? '150000' : '15000000'}
+              className={`${INPUT_BASE} pr-16 font-black`}
+            />
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] font-black text-indigo-principal bg-indigo-50 px-2 py-0.5 rounded-md pointer-events-none">
+              FCFA
+            </span>
+          </div>
+          {errors.prix && (
+            <p className="text-red-500 text-xs font-semibold mt-1">{errors.prix.message}</p>
+          )}
+        </div>
+
+        {type !== 'terrain' && (
+          <div>
+            <label className={LABEL_BASE}>Chambres</label>
+            <input
+              type="number"
+              {...register('nb_chambres')}
+              placeholder="2"
+              className={INPUT_BASE}
+            />
+          </div>
+        )}
+
+        <div>
+          <label className={LABEL_BASE}>Surface (m²)</label>
+          <input
+            type="number"
+            {...register('superficie')}
+            placeholder="120"
+            className={INPUT_BASE}
+          />
+        </div>
+      </div>
+
+      {/* BLOC 4 : CONDITIONS & ÉQUIPEMENTS SÉNÉGAL (Ultra-compact en puces) */}
+      <div className="bg-sable-fond/60 p-4 sm:p-5 rounded-2xl border border-slate-200/80 space-y-4">
+        {transaction === 'location' && type !== 'terrain' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <span className={LABEL_BASE}>Caution</span>
+              <div className="flex gap-1.5">
+                {[null, 1, 2, 3].map((m) => {
+                  const active = (criteres.cautionMois || null) === m
+                  return (
+                    <button
+                      key={String(m)}
+                      type="button"
+                      onClick={() => setCriteres((prev) => ({ ...prev, cautionMois: m }))}
+                      className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-indigo-principal text-white border-indigo-principal'
+                          : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
+                      }`}
+                    >
+                      {m === null ? '—' : `${m} mois`}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-        </form>
-    )
+
+            <div>
+              <span className={LABEL_BASE}>Avance</span>
+              <div className="flex gap-1.5">
+                {[null, 1, 2, 3].map((m) => {
+                  const active = (criteres.avanceMois || null) === m
+                  return (
+                    <button
+                      key={String(m)}
+                      type="button"
+                      onClick={() => setCriteres((prev) => ({ ...prev, avanceMois: m }))}
+                      className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-indigo-principal text-white border-indigo-principal'
+                          : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
+                      }`}
+                    >
+                      {m === null ? '—' : `${m} mois`}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {(type === 'terrain' || transaction === 'vente') && (
+          <div>
+            <span className={LABEL_BASE}>Papier juridique</span>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { val: null, label: 'Non précisé' },
+                  { val: 'Titre Foncier', label: 'Titre Foncier' },
+                  { val: 'Bail', label: 'Bail' },
+                  { val: 'Deliberation', label: 'Délibération' },
+                ] as { val: PapierTerrain | null; label: string }[]
+              ).map((item) => {
+                const active = (criteres.papierTerrain || null) === item.val
+                return (
+                  <button
+                    key={String(item.val)}
+                    type="button"
+                    onClick={() =>
+                      setCriteres((prev) => ({ ...prev, papierTerrain: item.val }))
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-indigo-principal text-white border-indigo-principal'
+                        : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
+                    }`}
+                  >
+                    {item.val && <FileCheck2 className="w-3.5 h-3.5" />}
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {type !== 'terrain' && (
+          <div>
+            <span className={LABEL_BASE}>Atouts &amp; Équipements</span>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: 'woyofal' as const, label: 'Woyofal individuel', icon: Zap },
+                { key: 'eauCourante' as const, label: "Eau Sen'Eau 24h/24", icon: Droplets },
+                { key: 'meuble' as const, label: 'Meublé', icon: Sofa },
+                { key: 'gardiennage' as const, label: 'Sécurité', icon: ShieldCheck },
+                { key: 'groupeElectrogene' as const, label: 'Solaire / Groupe', icon: SunMedium },
+              ].map(({ key, label, icon: Icon }) => {
+                const active = Boolean(criteres[key])
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setCriteres((prev) => ({ ...prev, [key]: !prev[key] }))}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-quasi-noir text-white border-quasi-noir'
+                        : 'bg-white text-quasi-noir border-slate-200 hover:border-indigo-principal/40'
+                    }`}
+                  >
+                    {active ? <Check className="w-3.5 h-3.5 text-safran-accent" /> : <Icon className="w-3.5 h-3.5 text-ardoise-gris" />}
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* BLOC 5 : CONTACTS & DESCRIPTION */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className={LABEL_BASE}>Téléphone appels</label>
+          <div className="relative">
+            <Phone className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="tel"
+              {...register('telephone')}
+              placeholder="77 123 45 67"
+              className={`${INPUT_BASE} pl-10`}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className={LABEL_BASE}>Numéro WhatsApp</label>
+          <div className="relative">
+            <MessageCircle className="w-4 h-4 text-[#25D366] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="tel"
+              {...register('whatsapp')}
+              placeholder="77 123 45 67"
+              className={`${INPUT_BASE} pl-10`}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label className={LABEL_BASE}>Description</label>
+        <textarea
+          {...register('description')}
+          rows={3}
+          placeholder="Étage, nombre de salles d'eau, proximité route..."
+          className={`${INPUT_BASE} resize-none`}
+        />
+      </div>
+
+      {/* BLOC 6 : PHOTOS COMPACT */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className={`${LABEL_BASE} mb-0`}>Photos du bien</label>
+          {isEditMode && anciennesImages.length > 1 && (
+            <span className="text-[11px] text-ardoise-gris font-medium flex items-center gap-1">
+              <GripVertical className="w-3 h-3" /> Glissez pour réorganiser
+            </span>
+          )}
+        </div>
+
+        {isEditMode && anciennesImages.length > 0 && (
+          <DndContext
+            sensors={dndSensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={anciennesImages.map((img) => img.id || img.url)}
+              strategy={rectSortingStrategy}
+            >
+              <div className="flex gap-2.5 overflow-x-auto pb-1 flex-wrap">
+                {anciennesImages.map((img: BienImage, idx: number) => (
+                  <SortableImage
+                    key={img.id || img.url}
+                    img={img}
+                    idx={idx}
+                    onDelete={handleDeleteAncienneImage}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+
+        <div className="relative border-2 border-dashed border-slate-300 hover:border-indigo-principal bg-sable-fond/50 hover:bg-indigo-50/40 rounded-2xl p-5 transition-all group cursor-pointer flex items-center justify-center gap-3.5">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [])
+              setImages(files)
+              setPreviews(files.map((f) => URL.createObjectURL(f)))
+            }}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+          />
+          <div className="w-11 h-11 bg-white border border-slate-200 text-indigo-principal rounded-xl flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform shrink-0">
+            <Camera className="w-5 h-5" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-black text-quasi-noir group-hover:text-indigo-principal transition-colors">
+              Ajouter des photos
+            </p>
+            <p className="text-xs text-ardoise-gris">JPG, PNG ou WebP • Compression automatique</p>
+          </div>
+        </div>
+
+        {images.length > 0 && (
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            {previews.map((src, idx) => (
+              <div key={src} className="relative w-20 h-20 shrink-0">
+                <img
+                  src={src}
+                  alt={`Aperçu ${idx + 1}`}
+                  className="w-full h-full object-cover rounded-xl border border-slate-200 shadow-2xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImages(images.filter((_, i) => i !== idx))
+                    setPreviews(previews.filter((_, i) => i !== idx))
+                  }}
+                  className="absolute -top-1.5 -right-1.5 bg-quasi-noir text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-red-600 shadow-xs cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {erreur && (
+        <p className="text-red-600 bg-red-50 border border-red-100 p-3.5 rounded-2xl font-bold text-xs">
+          {erreur}
+        </p>
+      )}
+
+      <div className="pt-2 flex justify-end">
+        <button
+          type="submit"
+          disabled={isSubmitting || isDeletingImg}
+          className="btn-shimmer w-full sm:w-auto rounded-2xl bg-indigo-principal hover:bg-indigo-800 text-white px-8 py-3.5 font-black transition-all active:scale-98 shadow-lg shadow-indigo-principal/20 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer text-sm inline-flex items-center justify-center gap-2"
+        >
+          {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+          {isSubmitting
+            ? 'Enregistrement...'
+            : isEditMode
+            ? 'Enregistrer'
+            : "Publier l'annonce"}
+        </button>
+      </div>
+    </form>
+  )
 }
 
 function SortableImage({
-    img,
-    idx,
-    onDelete,
+  img,
+  idx,
+  onDelete,
 }: {
-    img: BienImage
-    idx: number
-    onDelete: (id: string, e: React.MouseEvent) => void
+  img: BienImage
+  idx: number
+  onDelete: (id: string, e: React.MouseEvent) => void
 }) {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: img.id || img.url })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: img.id || img.url,
+  })
 
-    const style = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.5 : 1,
-        cursor: isDragging ? 'grabbing' : 'grab',
-    }
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    cursor: isDragging ? 'grabbing' : 'grab',
+  }
 
-    return (
-        <div
-            ref={setNodeRef}
-            style={style}
-            {...attributes}
-            {...listeners}
-            className="relative shrink-0 w-24 h-24 select-none"
-        >
-            <Image
-                src={img.url}
-                alt="Photo du bien"
-                fill
-                className="object-cover rounded-xl shadow-sm border border-ardoise-gris/10"
-                draggable={false}
-            />
-            {idx === 0 && (
-                <span className="absolute bottom-1 left-1 right-1 bg-indigo-principal/90 text-white text-[9px] font-bold text-center rounded-md py-0.5 leading-none">
-                    Principale
-                </span>
-            )}
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.stopPropagation()
-                    onDelete(img.id || img.url, e)
-                }}
-                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-xs hover:bg-red-600 shadow-sm z-20"
-                style={{ cursor: 'pointer' }}
-            >
-                &times;
-            </button>
-        </div>
-    )
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="relative shrink-0 w-20 h-20 select-none"
+    >
+      <Image
+        src={img.url}
+        alt="Photo du bien"
+        fill
+        className="object-cover rounded-xl shadow-2xs border border-slate-200"
+        draggable={false}
+      />
+      {idx === 0 && (
+        <span className="absolute bottom-1 left-1 right-1 bg-indigo-principal/90 text-white text-[9px] font-bold text-center rounded-md py-0.5 leading-none">
+          Couverture
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onDelete(img.id || img.url, e)
+        }}
+        className="absolute -top-1.5 -right-1.5 bg-quasi-noir text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-red-600 shadow-xs z-20 cursor-pointer"
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </div>
+  )
 }

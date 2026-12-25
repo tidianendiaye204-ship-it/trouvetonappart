@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Phone, Mail, Eye, EyeOff, Lock, HelpCircle, Sparkles, ArrowRight } from 'lucide-react'
+import { Phone, Mail, Eye, EyeOff, Lock, ArrowRight, Loader2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 import { isEmailInput, normalizeSenegalPhone } from '@/lib/utils/phone'
 import { resolvePhoneLoginEmail } from '@/app/actions/auth'
+
+const INPUT_CLASS =
+  'w-full px-4 py-3.5 rounded-2xl bg-sable-fond/80 border border-slate-200/90 text-quasi-noir text-sm font-semibold placeholder:text-ardoise-gris/50 placeholder:font-normal outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -28,18 +31,14 @@ export default function LoginPage() {
     const cleanInput = identifiant.trim()
     if (!cleanInput) {
       setErreur(
-        mode === 'telephone'
-          ? 'Veuillez entrer votre numéro de téléphone.'
-          : 'Veuillez entrer votre adresse email.'
+        mode === 'telephone' ? 'Entrez votre numéro de téléphone.' : 'Entrez votre adresse email.'
       )
       setEnCours(false)
       return
     }
 
     if (!isSupabaseConfigured()) {
-      setErreur(
-        'Configuration requise : Remplacez les clés Supabase dans .env.local, puis redémarrez npm run dev.'
-      )
+      setErreur('Clés Supabase manquantes dans .env.local.')
       setEnCours(false)
       return
     }
@@ -56,7 +55,7 @@ export default function LoginPage() {
       } else {
         const normalized = normalizeSenegalPhone(cleanInput)
         if (!normalized.isValid) {
-          setErreur('Numéro invalide. Entrez vos 9 chiffres (ex: 77 123 45 67).')
+          setErreur('Numéro invalide (ex: 77 123 45 67).')
           setEnCours(false)
           return
         }
@@ -85,19 +84,17 @@ export default function LoginPage() {
       }
 
       if (loginError) {
-        let errorMessage = loginError.message
-        if (errorMessage === 'Invalid login credentials') {
-          errorMessage =
+        if (loginError.message === 'Invalid login credentials') {
+          setErreur(
             mode === 'telephone'
-              ? 'Numéro de téléphone ou mot de passe incorrect. Vérifiez vos chiffres ou cliquez sur « Mot de passe oublié ? ».'
-              : 'Adresse email ou mot de passe incorrect.'
-        } else if (errorMessage === 'Email not confirmed') {
-          errorMessage = 'Veuillez confirmer votre compte avant de vous connecter.'
+              ? 'Numéro ou mot de passe incorrect.'
+              : 'Email ou mot de passe incorrect.'
+          )
+        } else if (loginError.message === 'Email not confirmed') {
+          setErreur('Veuillez confirmer votre compte.')
         } else {
-          errorMessage = 'Impossible de se connecter. Vérifiez votre numéro/email et votre mot de passe.'
+          setErreur('Connexion impossible. Vérifiez vos identifiants.')
         }
-
-        setErreur(errorMessage)
         setEnCours(false)
         return
       }
@@ -105,37 +102,33 @@ export default function LoginPage() {
       router.push('/dashboard')
       router.refresh()
     } catch {
-      setErreur('Une erreur est survenue lors de la connexion. Veuillez réessayer.')
+      setErreur('Erreur réseau. Veuillez réessayer.')
       setEnCours(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 pt-28 pb-16 relative overflow-hidden bg-architectural-grid">
-      {/* Halos Aurora */}
-      <div className="absolute -top-20 right-1/4 w-96 h-96 bg-indigo-principal/12 rounded-full blur-[110px] pointer-events-none animate-aurora" />
-      <div className="absolute bottom-0 left-1/4 w-88 h-88 bg-safran-accent/15 rounded-full blur-[100px] pointer-events-none" />
+    <div className="min-h-screen flex items-center justify-center p-4 pt-26 pb-16 relative overflow-hidden bg-architectural-grid">
+      <div className="absolute -top-20 right-1/4 w-96 h-96 bg-indigo-principal/10 rounded-full blur-[110px] pointer-events-none" />
+      <div className="absolute bottom-0 left-1/4 w-88 h-88 bg-safran-accent/12 rounded-full blur-[100px] pointer-events-none" />
 
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md bg-white/95 backdrop-blur-xl p-6 sm:p-10 border border-slate-200/80 rounded-[32px] shadow-2xl shadow-indigo-principal/10 relative z-10"
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md bg-white/95 backdrop-blur-xl p-6 sm:p-9 border border-slate-200/80 rounded-[32px] shadow-2xl shadow-indigo-principal/8 relative z-10"
       >
-        <div className="text-center mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-principal text-xs font-black uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-safran-accent" /> Espace Propriétaire &amp; Agence
-          </span>
+        <div className="text-center mb-5">
           <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir tracking-tight">
-            Bon retour parmi nous
+            Connexion
           </h1>
-          <p className="text-sm text-ardoise-gris mt-1.5">
-            Connectez-vous avec votre <strong>numéro +221</strong> ou votre email.
+          <p className="text-xs font-semibold text-ardoise-gris mt-1">
+            Espace Propriétaire &amp; Agence
           </p>
         </div>
 
-        {/* Sélecteur Téléphone / Email avec pilule coulissante Framer Motion */}
-        <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-sable-fond rounded-2xl mb-6 border border-slate-200/80 relative">
+        {/* Sélecteur Téléphone / Email */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-sable-fond rounded-2xl mb-5 border border-slate-200/80 relative">
           {(['telephone', 'email'] as const).map((tab) => {
             const active = mode === tab
             return (
@@ -147,7 +140,7 @@ export default function LoginPage() {
                   setIdentifiant('')
                   setErreur(null)
                 }}
-                className={`relative flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm font-black transition-colors cursor-pointer z-10 ${
+                className={`relative flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-colors cursor-pointer z-10 ${
                   active ? 'text-white' : 'text-ardoise-gris hover:text-quasi-noir'
                 }`}
               >
@@ -155,18 +148,18 @@ export default function LoginPage() {
                   <motion.span
                     layoutId="login-mode-pill"
                     transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-indigo-principal shadow-md -z-10"
+                    className="absolute inset-0 rounded-xl bg-indigo-principal shadow-xs -z-10"
                   />
                 )}
                 {tab === 'telephone' ? (
                   <>
-                    <Phone className={`w-4 h-4 shrink-0 ${active ? 'text-safran-accent' : ''}`} />
-                    <span>Par Numéro</span>
+                    <Phone className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-safran-accent' : ''}`} />
+                    <span>Téléphone</span>
                   </>
                 ) : (
                   <>
-                    <Mail className={`w-4 h-4 shrink-0 ${active ? 'text-safran-accent' : ''}`} />
-                    <span>Par Email</span>
+                    <Mail className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-safran-accent' : ''}`} />
+                    <span>Email</span>
                   </>
                 )}
               </button>
@@ -174,68 +167,69 @@ export default function LoginPage() {
           })}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <AnimatePresence mode="wait" initial={false}>
             {mode === 'telephone' ? (
               <motion.div
                 key="field-tel"
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: 8 }}
+                transition={{ duration: 0.16 }}
               >
-                <label className="block text-sm font-bold text-quasi-noir mb-2">
-                  Votre numéro de téléphone
+                <label className="block text-xs font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5">
+                  Numéro
                 </label>
-                <div className="flex items-center bg-sable-fond border border-slate-200 rounded-2xl focus-within:ring-2 focus-within:ring-indigo-principal focus-within:bg-white overflow-hidden transition-all">
-                  <span className="px-3.5 py-3.5 bg-slate-100 text-quasi-noir font-black text-sm border-r border-slate-200 select-none flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-principal/10 text-indigo-principal">SN</span> +221
+                <div className="flex items-center bg-sable-fond/80 border border-slate-200/90 rounded-2xl focus-within:bg-white focus-within:border-indigo-principal focus-within:ring-4 focus-within:ring-indigo-principal/10 overflow-hidden transition-all">
+                  <span className="px-3.5 py-3.5 bg-slate-100/80 text-quasi-noir font-black text-xs border-r border-slate-200/80 select-none flex items-center gap-1.5 shrink-0">
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-principal/10 text-indigo-principal">
+                      SN
+                    </span>{' '}
+                    +221
                   </span>
                   <input
                     type="tel"
                     required
                     value={identifiant}
                     onChange={(e) => setIdentifiant(e.target.value)}
-                    className="w-full px-4 py-3.5 bg-transparent outline-none text-quasi-noir font-bold text-base tracking-wide placeholder:font-normal"
+                    className="w-full px-3.5 py-3.5 bg-transparent outline-none text-quasi-noir font-bold text-sm tracking-wide placeholder:font-normal placeholder:text-ardoise-gris/50"
                     placeholder="77 123 45 67"
                   />
                 </div>
-                <p className="text-xs text-ardoise-gris mt-1.5">
-                  Entrez vos 9 chiffres (77, 78, 76, 70, 75...).
-                </p>
               </motion.div>
             ) : (
               <motion.div
                 key="field-email"
-                initial={{ opacity: 0, x: 10 }}
+                initial={{ opacity: 0, x: 8 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: -8 }}
+                transition={{ duration: 0.16 }}
               >
-                <label className="block text-sm font-bold text-quasi-noir mb-2">
-                  Votre adresse email
+                <label className="block text-xs font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5">
+                  Email
                 </label>
                 <input
                   type="email"
                   required
                   value={identifiant}
                   onChange={(e) => setIdentifiant(e.target.value)}
-                  className="w-full px-4 py-3.5 bg-sable-fond border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white outline-none transition-all text-quasi-noir font-medium"
-                  placeholder="Ex: mamadou@exemple.com"
+                  className={INPUT_CLASS}
+                  placeholder="mamadou@exemple.com"
                 />
               </motion.div>
             )}
           </AnimatePresence>
 
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-bold text-quasi-noir">Mot de passe</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-black uppercase tracking-wider text-quasi-noir/80">
+                Mot de passe
+              </label>
               <Link
                 href="/mot-de-passe-oublie"
-                className="text-xs font-bold text-indigo-principal hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-indigo-principal hover:underline"
               >
-                <HelpCircle className="w-3.5 h-3.5" />
-                Mot de passe oublié ?
+                Oublié ?
               </Link>
             </div>
             <div className="relative">
@@ -244,65 +238,50 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-4 pr-24 py-3.5 bg-sable-fond border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-principal focus:bg-white outline-none transition-all text-quasi-noir"
-                placeholder="Votre mot de passe"
+                className={`${INPUT_CLASS} pr-12`}
+                placeholder="••••••••"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 text-xs font-bold text-ardoise-gris hover:text-quasi-noir bg-white rounded-xl border border-slate-200 flex items-center gap-1 cursor-pointer"
+                aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-ardoise-gris hover:text-quasi-noir rounded-lg transition-colors cursor-pointer"
               >
-                {showPassword ? (
-                  <>
-                    <EyeOff className="w-3.5 h-3.5" /> Cacher
-                  </>
-                ) : (
-                  <>
-                    <Eye className="w-3.5 h-3.5" /> Voir
-                  </>
-                )}
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
           {erreur && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-3.5 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-sm font-medium"
-            >
-              <p>{erreur}</p>
-              <Link
-                href="/mot-de-passe-oublie"
-                className="inline-block mt-2 text-xs font-bold text-red-800 underline hover:text-red-950"
-              >
-                Mot de passe oublié ? Récupérer mon accès →
+            <div className="p-3 bg-red-50 border border-red-100 rounded-2xl text-red-700 text-xs font-bold flex items-center justify-between gap-2">
+              <span>{erreur}</span>
+              <Link href="/mot-de-passe-oublie" className="underline shrink-0">
+                Réinitialiser
               </Link>
-            </motion.div>
+            </div>
           )}
 
-          <motion.button
+          <button
             type="submit"
             disabled={enCours}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-            className="btn-shimmer w-full rounded-2xl bg-indigo-principal hover:bg-indigo-800 text-white font-black py-4 disabled:opacity-70 disabled:cursor-not-allowed transition-colors shadow-lg shadow-indigo-principal/25 flex items-center justify-center gap-2 text-base cursor-pointer"
+            className="btn-shimmer w-full rounded-2xl bg-indigo-principal hover:bg-indigo-800 text-white font-black py-3.5 disabled:opacity-70 disabled:cursor-not-allowed transition-all shadow-lg shadow-indigo-principal/20 flex items-center justify-center gap-2 text-sm cursor-pointer mt-1"
           >
-            <Lock className="w-4 h-4 text-safran-accent" />
-            {enCours ? 'Connexion en cours...' : 'Entrer dans mon espace'}
-          </motion.button>
+            {enCours ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Lock className="w-4 h-4 text-safran-accent" />
+            )}
+            {enCours ? 'Connexion...' : 'Se connecter'}
+          </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-slate-100 text-center space-y-3">
-          <p className="text-xs font-semibold text-ardoise-gris">
-            Nouveau propriétaire ou agence immobilière ?
-          </p>
+        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
           <Link
             href="/signup"
-            className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-2xl bg-emeraude/12 text-emerald-800 font-black text-sm hover:bg-emeraude hover:text-white transition-all"
+            className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-2xl bg-sable-fond hover:bg-indigo-50 border border-slate-200/80 text-quasi-noir hover:text-indigo-principal font-black text-xs transition-all"
           >
-            <span>Créer mon compte 100 % gratuit</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Créer un compte gratuit</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </motion.div>

@@ -1,7 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import type { Bien, BienImage } from '@/types'
+import { createAdminClient } from '@/lib/supabase/admin'
+import type { Bien, BienImage, Profile } from '@/types'
 import {
   ACTIVER_ANNONCES_VITRINE,
+  DEMO_BIENS,
   SEUIL_REMPLACEMENT_VRAIES_ANNONCES,
   filterDemoBiens,
   getDemoBienById,
@@ -138,7 +140,7 @@ export async function getBienById(id: string): Promise<Bien | null> {
   const supabase = await createClient()
   const { data: bien, error } = await supabase
     .from('biens')
-    .select('*, biens_images(url, ordre), profiles(is_verified, type_compte, nom)')
+    .select('*, biens_images(url, ordre), profiles(id, is_verified, type_compte, nom)')
     .eq('id', id)
     .single()
 
@@ -159,4 +161,125 @@ export async function getBienById(id: string): Promise<Bien | null> {
         : [{ id: 'fallback-0', url: getFallbackImageForType(bien.type), ordre: 0 }],
     image_principale: sorted.length > 0 ? sorted[0].url : getFallbackImageForType(bien.type),
   } as unknown as Bien
+}
+
+/**
+ * Récupère les informations publiques de la Vitrine d'un propriétaire ou d'une agence
+ * (compatible visiteurs anonymes grâce à une lecture strictement limitée aux champs publics).
+ */
+export async function getVitrineProprietaire(proprietaireId: string): Promise<{
+  proprietaire: Pick<Profile, 'id' | 'nom' | 'telephone' | 'is_verified' | 'type_compte' | 'created_at'>
+  biens: Bien[]
+  estExemple?: boolean
+} | null> {
+  if (proprietaireId.startsWith('demo-')) {
+    return {
+      proprietaire: {
+        id: 'demo-vitrine',
+        nom: 'Agence Teranga Immo (Vitrine Exemple)',
+        telephone: '+221 77 036 26 16',
+        is_verified: true,
+        type_compte: 'agence',
+        created_at: new Date().toISOString(),
+      },
+      biens: DEMO_BIENS,
+      estExemple: true,
+    }
+  }
+
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (!UUID_REGEX.test(proprietaireId)) {
+    return null
+  }
+
+  const supabase = await createClient()
+  let db = supabase
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      db = createAdminClient()
+    } catch {
+      db = supabase
+    }
+  }
+
+  const [{ data: profil }, { data: biensRows }] = await Promise.all([
+    db
+      .from('profiles')
+      .select('id, nom, telephone, is_verified, type_compte, created_at, statut_compte')
+      .eq('id', proprietaireId)
+      .single(),
+    db
+      .from('biens')
+      .select(
+        'id, proprietaire_id, titre, type, transaction, prix, superficie, nb_chambres, quartier, ville, adresse, latitude, longitude, publie, statut, statut_moderation, sponsorise_jusqu_a, telephone, whatsapp, trust_score, photos_verified, availability_confirmed_at, created_at, biens_images(id, url, ordre)'
+      )
+      .eq('proprietaire_id', proprietaireId)
+      .eq('publie', true)
+      .order('sponsorise_jusqu_a', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false }),
+  ])
+
+  if (!profil || profil.statut_compte === 'suspendu') {
+    return null
+  }
+
+  const biensPublics = (biensRows || [])
+    .filter((b: any) => !b.statut_moderation || b.statut_moderation === 'valide')
+    .map((b: any) => {
+      const images = Array.isArray(b.biens_images) ? [...b.biens_images] : []
+      const sorted = images.sort(
+        (a: Partial<BienImage>, c: Partial<BienImage>) => (a.ordre || 0) - (c.ordre || 0)
+      )
+      const coords = resolveSenegalCoords(b)
+      return {
+        ...b,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        image_principale: sorted.length > 0 ? sorted[0].url : getFallbackImageForType(b.type),
+        profiles: {
+          nom: profil.nom,
+          is_verified: profil.is_verified,
+          type_compte: profil.type_compte,
+        },
+      }
+    }) as unknown as Bien[]
+
+  return {
+    proprietaire: {
+      id: profil.id,
+      nom: profil.nom,
+      telephone: profil.telephone,
+      is_verified: profil.is_verified,
+      type_compte: profil.type_compte,
+      created_at: profil.created_at,
+    },
+    biens: biensPublics,
+  }
+}
+
+/**
+ * Récupère jusqu'à `limit` annonces similaires (même opération, priorité même type, même ville et budget proche).
+ */
+export async function getBiensSimilaires(bien: Bien, limit = 3): Promise<Bien[]> {
+  const candidats = await searchBiensPubliques({ transaction: bien.transaction })
+  const autres = candidats.filter((b) => b.id !== bien.id && b.statut === 'disponible')
+
+  const villeRef = (bien.ville || '').toLowerCase().trim()
+  const quartierRef = (bien.quartier || '').toLowerCase().trim()
+
+  const scored = autres.map((b) => {
+    let score = 0
+    if (b.type === bien.type) score += 4
+    if (villeRef && (b.ville || '').toLowerCase().trim() === villeRef) score += 3
+    if (quartierRef && (b.quartier || '').toLowerCase().trim() === quartierRef) score += 2
+    if (bien.prix > 0 && b.prix > 0) {
+      const ratio = Math.abs(b.prix - bien.prix) / bien.prix
+      if (ratio <= 0.35) score += 3
+      else if (ratio <= 0.65) score += 1
+    }
+    return { bien: b, score }
+  })
+
+  scored.sort((a, b) => b.score - a.score)
+  return scored.slice(0, limit).map((s) => s.bien)
 }

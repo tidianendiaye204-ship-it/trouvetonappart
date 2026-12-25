@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { Edit, ExternalLink, Home, Phone, Star } from 'lucide-react'
 import BoutonSupprimerBien from './BoutonSupprimerBien'
 import BoutonPartageStatutProprio from './BoutonPartageStatutProprio'
+import SelecteurStatutRapideBien from './SelecteurStatutRapideBien'
 import { Bien } from '@/types'
 
 export default function CarteBienAdmin({ bien }: { bien: Bien }) {
@@ -62,13 +63,20 @@ export default function CarteBienAdmin({ bien }: { bien: Bien }) {
 
             {/* Content & Actions */}
             <div className="p-5 flex-1 flex flex-col">
-                <div className="mb-4">
+                <div className="mb-3">
                     <h3 className="font-display font-bold text-quasi-noir text-lg line-clamp-1 mb-1">{bien.titre}</h3>
                     <p className="text-sm text-ardoise-gris flex items-center gap-1.5">
                         <span className="inline-block w-2 h-2 rounded-full bg-indigo-principal"></span>
                         {bien.quartier ? `${bien.quartier}, ` : ''}{bien.ville ?? 'Sénégal'}
                     </p>
                 </div>
+
+                {/* Changement rapide Disponible / Réservé / Déjà Loué en 1 clic */}
+                <SelecteurStatutRapideBien
+                    bienId={bien.id}
+                    statutInitial={bien.statut}
+                    transaction={bien.transaction}
+                />
 
                 {/* Admin Actions */}
                 <div className="flex gap-2 pt-4 border-t border-ardoise-gris/10 mt-auto">

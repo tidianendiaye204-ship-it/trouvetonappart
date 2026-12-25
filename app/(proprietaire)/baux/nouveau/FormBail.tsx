@@ -3,19 +3,25 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Save, Loader2, PlusCircle } from 'lucide-react'
+import { Calendar, Home, Loader2, PlusCircle, Save, User } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
-export default function FormBail({ biens, locataires }: { biens: any[], locataires: any[] }) {
+const INPUT_CLASS =
+  'w-full px-4 py-3 rounded-2xl bg-sable-fond/80 border border-slate-200/90 text-quasi-noir text-sm font-semibold placeholder:text-ardoise-gris/50 placeholder:font-normal outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10'
+
+const LABEL_CLASS = 'block text-xs font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5'
+
+export default function FormBail({ biens, locataires }: { biens: any[]; locataires: any[] }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loyerMensuel, setLoyerMensuel] = useState('')
   const router = useRouter()
   const supabase = createClient()
+  const todayIso = new Date().toISOString().split('T')[0]
 
   const handleBienChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedId = e.target.value
-    const found = biens.find(b => b.id === selectedId)
+    const found = biens.find((b) => b.id === selectedId)
     if (found && found.prix) {
       setLoyerMensuel(String(found.prix))
     }
@@ -27,7 +33,7 @@ export default function FormBail({ biens, locataires }: { biens: any[], locatair
     setError(null)
 
     const formData = new FormData(e.currentTarget)
-    
+
     try {
       const bien_id = formData.get('bien_id') as string
       const locataire_id = formData.get('locataire_id') as string
@@ -36,37 +42,42 @@ export default function FormBail({ biens, locataires }: { biens: any[], locatair
       const loyer_mensuel = formData.get('loyer_mensuel') as string
 
       if (!bien_id || !locataire_id || !date_debut || !loyer_mensuel) {
-        throw new Error("Veuillez remplir tous les champs obligatoires.")
+        throw new Error('Remplissez tous les champs obligatoires.')
       }
 
-      const { error: insertError } = await supabase
-        .from('baux')
-        .insert({
-          bien_id,
-          locataire_id,
-          date_debut,
-          date_fin: date_fin || null,
-          loyer_mensuel: parseFloat(loyer_mensuel),
-          statut: 'actif'
-        })
+      const { error: insertError } = await supabase.from('baux').insert({
+        bien_id,
+        locataire_id,
+        date_debut,
+        date_fin: date_fin || null,
+        loyer_mensuel: parseFloat(loyer_mensuel),
+        statut: 'actif',
+      })
 
       if (insertError) throw insertError
 
       router.push('/baux')
       router.refresh()
     } catch (err: any) {
-      setError(err.message || "Une erreur est survenue lors de l'enregistrement.")
+      setError(err.message || "Erreur lors de l'enregistrement.")
       setLoading(false)
     }
   }
 
   if (biens.length === 0) {
     return (
-      <div className="bg-amber-50 text-amber-900 p-6 rounded-2xl border border-amber-200 mb-6">
-        <p className="font-bold mb-2">1ère étape : Ajoutez d'abord votre maison</p>
-        <p className="text-sm mb-4">Vous devez d'abord créer une annonce pour votre maison ou appartement avant d'établir un contrat de location.</p>
-        <Link href="/mes-annonces/nouveau" className="inline-flex items-center gap-2 bg-indigo-principal text-white px-5 py-2.5 rounded-full text-sm font-bold hover:brightness-110">
-          <PlusCircle className="w-4 h-4" /> Ajouter ma maison maintenant
+      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="font-display font-black text-quasi-noir">Aucun bien enregistré</p>
+          <p className="text-xs text-ardoise-gris mt-0.5">
+            Ajoutez d&apos;abord un logement avant de créer un contrat.
+          </p>
+        </div>
+        <Link
+          href="/mes-annonces/nouveau"
+          className="inline-flex items-center gap-2 bg-indigo-principal text-white px-5 py-2.5 rounded-2xl text-xs font-black shrink-0"
+        >
+          <PlusCircle className="w-4 h-4 text-safran-accent" /> Ajouter un bien
         </Link>
       </div>
     )
@@ -74,83 +85,141 @@ export default function FormBail({ biens, locataires }: { biens: any[], locatair
 
   if (locataires.length === 0) {
     return (
-      <div className="bg-amber-50 text-amber-900 p-6 rounded-2xl border border-amber-200 mb-6">
-        <p className="font-bold mb-2">Ajoutez d'abord le nom de votre locataire</p>
-        <p className="text-sm mb-4">Enregistrez d'abord les coordonnées de la personne qui va habiter la maison avant de créer son contrat.</p>
-        <Link href="/locataires/nouveau" className="inline-flex items-center gap-2 bg-indigo-principal text-white px-5 py-2.5 rounded-full text-sm font-bold hover:brightness-110">
-          <PlusCircle className="w-4 h-4" /> Ajouter un locataire maintenant
+      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="font-display font-black text-quasi-noir">Aucun locataire enregistré</p>
+          <p className="text-xs text-ardoise-gris mt-0.5">
+            Ajoutez d&apos;abord votre locataire pour établir son contrat.
+          </p>
+        </div>
+        <Link
+          href="/locataires/nouveau"
+          className="inline-flex items-center gap-2 bg-indigo-principal text-white px-5 py-2.5 rounded-2xl text-xs font-black shrink-0"
+        >
+          <PlusCircle className="w-4 h-4 text-safran-accent" /> Ajouter un locataire
         </Link>
       </div>
     )
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-ardoise-gris/10 overflow-hidden shadow-sm p-6 sm:p-8">
+    <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-8">
       {error && (
-        <div className="mb-6 p-4 bg-red-50 text-red-500 border border-red-100 rounded-xl text-sm font-medium">
+        <div className="mb-5 p-3.5 bg-red-50 text-red-700 border border-red-100 rounded-2xl text-xs font-bold">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="bien_id" className="block text-sm font-bold text-quasi-noir mb-1.5">1. Quelle maison louez-vous ? *</label>
-            <select id="bien_id" name="bien_id" required onChange={handleBienChange} className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all">
-              <option value="">-- Choisir la maison ou l'appartement --</option>
-              {biens.map(b => (
-                <option key={b.id} value={b.id}>{b.titre} {b.prix ? `(${Number(b.prix).toLocaleString('fr-FR')} FCFA)` : ''}</option>
-              ))}
-            </select>
+            <label htmlFor="bien_id" className={LABEL_CLASS}>
+              Logement *
+            </label>
+            <div className="relative">
+              <Home className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                id="bien_id"
+                name="bien_id"
+                required
+                defaultValue=""
+                onChange={handleBienChange}
+                className={`${INPUT_CLASS} pl-10 cursor-pointer`}
+              >
+                <option value="" disabled>
+                  Choisir le bien...
+                </option>
+                {biens.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.titre}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+
           <div>
-            <label htmlFor="locataire_id" className="block text-sm font-bold text-quasi-noir mb-1.5">2. Qui est le locataire ? *</label>
-            <select id="locataire_id" name="locataire_id" required className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all">
-              <option value="">-- Choisir le locataire --</option>
-              {locataires.map(l => (
-                <option key={l.id} value={l.id}>{l.prenom} {l.nom}</option>
-              ))}
-            </select>
+            <label htmlFor="locataire_id" className={LABEL_CLASS}>
+              Locataire *
+            </label>
+            <div className="relative">
+              <User className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                id="locataire_id"
+                name="locataire_id"
+                required
+                defaultValue=""
+                className={`${INPUT_CLASS} pl-10 cursor-pointer`}
+              >
+                <option value="" disabled>
+                  Choisir le locataire...
+                </option>
+                {locataires.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.prenom} {l.nom}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label htmlFor="loyer_mensuel" className="block text-sm font-bold text-quasi-noir mb-1.5">3. Montant du loyer par mois (FCFA) *</label>
-            <input type="number" id="loyer_mensuel" name="loyer_mensuel" value={loyerMensuel} onChange={(e) => setLoyerMensuel(e.target.value)} min="0" required className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all placeholder:text-ardoise-gris/50" placeholder="Ex: 150000" />
+        <div>
+          <label htmlFor="loyer_mensuel" className={LABEL_CLASS}>
+            Loyer mensuel *
+          </label>
+          <div className="relative">
+            <input
+              type="number"
+              id="loyer_mensuel"
+              name="loyer_mensuel"
+              value={loyerMensuel}
+              onChange={(e) => setLoyerMensuel(e.target.value)}
+              min="0"
+              required
+              className={`${INPUT_CLASS} pr-16 font-black`}
+              placeholder="150000"
+            />
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] font-black text-indigo-principal bg-indigo-50 px-2 py-0.5 rounded-md pointer-events-none">
+              FCFA
+            </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="date_debut" className="block text-sm font-bold text-quasi-noir mb-1.5">4. Date d'entrée dans la maison *</label>
-            <input type="date" id="date_debut" name="date_debut" required className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all" />
+            <label htmlFor="date_debut" className={LABEL_CLASS}>
+              Date d&apos;entrée *
+            </label>
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="date"
+                id="date_debut"
+                name="date_debut"
+                defaultValue={todayIso}
+                required
+                className={`${INPUT_CLASS} pl-10`}
+              />
+            </div>
           </div>
+
           <div>
-            <label htmlFor="date_fin" className="block text-sm font-bold text-quasi-noir mb-1.5">Date de fin (Optionnel)</label>
-            <input type="date" id="date_fin" name="date_fin" className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all" />
-            <p className="text-xs text-ardoise-gris mt-1.5">Laissez vide si le locataire reste sans date de fin précise.</p>
+            <label htmlFor="date_fin" className={LABEL_CLASS}>
+              Date de fin (optionnel)
+            </label>
+            <input type="date" id="date_fin" name="date_fin" className={INPUT_CLASS} />
           </div>
         </div>
 
-        <div className="pt-4 flex justify-end">
-          <button 
-            type="submit" 
+        <div className="pt-2 flex justify-end">
+          <button
+            type="submit"
             disabled={loading}
-            className="flex items-center gap-2 bg-indigo-principal text-white px-8 py-3 rounded-full font-bold hover:brightness-110 transition-all active:scale-95 shadow-md disabled:opacity-70 disabled:cursor-not-allowed"
+            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-principal hover:bg-indigo-800 text-white px-7 py-3.5 rounded-2xl text-sm font-black transition-all active:scale-98 shadow-lg shadow-indigo-principal/20 disabled:opacity-70 cursor-pointer"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Création...
-              </>
-            ) : (
-              <>
-                <Save className="w-5 h-5" />
-                Créer le contrat
-              </>
-            )}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {loading ? 'Création...' : 'Créer le contrat'}
           </button>
         </div>
       </form>

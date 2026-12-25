@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { FileText, PlusCircle, ArrowLeft, Calendar, ArrowRight } from 'lucide-react'
+import { FileText, PlusCircle, ArrowLeft, Calendar, ArrowRight, ClipboardCheck } from 'lucide-react'
 
 export default async function BauxPage() {
   const supabase = await createClient()
@@ -120,19 +120,26 @@ export default async function BauxPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   <Link
                     href={`/baux/${bail.id}/contrat`}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir font-bold text-xs"
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir font-bold text-[11px]"
                   >
-                    <FileText className="w-3.5 h-3.5 text-indigo-principal" />
-                    Contrat PDF
+                    <FileText className="w-3.5 h-3.5 text-indigo-principal shrink-0" />
+                    Contrat
+                  </Link>
+                  <Link
+                    href={`/baux/${bail.id}/etat-des-lieux`}
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir font-bold text-[11px]"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5 text-indigo-principal shrink-0" />
+                    État lieux
                   </Link>
                   <Link
                     href={`/baux/${bail.id}`}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-principal text-white font-black text-xs"
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-indigo-principal text-white font-black text-[11px]"
                   >
-                    Loyers &amp; reçus <ArrowRight className="w-3.5 h-3.5" />
+                    Loyers <ArrowRight className="w-3 h-3 shrink-0" />
                   </Link>
                 </div>
               </div>
@@ -179,19 +186,26 @@ export default async function BauxPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="inline-flex items-center justify-end gap-2">
+                      <div className="inline-flex items-center justify-end gap-1.5">
                         <Link
                           href={`/baux/${bail.id}/contrat`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir hover:border-indigo-principal/40 hover:text-indigo-principal font-bold text-xs transition-colors"
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir hover:border-indigo-principal/40 hover:text-indigo-principal font-bold text-xs transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          Contrat PDF
+                          Contrat
+                        </Link>
+                        <Link
+                          href={`/baux/${bail.id}/etat-des-lieux`}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sable-fond border border-slate-200 text-quasi-noir hover:border-indigo-principal/40 hover:text-indigo-principal font-bold text-xs transition-colors"
+                        >
+                          <ClipboardCheck className="w-3.5 h-3.5" />
+                          État des lieux
                         </Link>
                         <Link
                           href={`/baux/${bail.id}`}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-principal hover:bg-indigo-principal hover:text-white font-bold text-xs transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-principal hover:bg-indigo-principal hover:text-white font-bold text-xs transition-colors"
                         >
-                          Loyers &amp; reçus <ArrowRight className="w-3.5 h-3.5" />
+                          Loyers <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
                     </td>

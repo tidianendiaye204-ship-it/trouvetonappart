@@ -3,6 +3,47 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { getCurrentUser } from '@/lib/security'
+import type { StatutBien } from '@/types'
+
+/**
+ * Change rapidement l'état d'un bien (Disponible, Réservé, Déjà Loué, Déjà Vendu) en 1 clic depuis Mes Annonces.
+ */
+export async function changerStatutRapideBien(id: string, nouveauStatut: StatutBien) {
+    const user = await getCurrentUser()
+    if (!user) return { success: false, error: 'Non autorisé' }
+
+    const statutsAutorises: StatutBien[] = ['disponible', 'reserve', 'loue', 'vendu']
+    if (!statutsAutorises.includes(nouveauStatut)) {
+        return { success: false, error: 'Statut invalide.' }
+    }
+
+    const supabase = await createClient()
+    const updatePayload: Record<string, unknown> = {
+        statut: nouveauStatut,
+    }
+    if (nouveauStatut === 'disponible') {
+        updatePayload.availability_confirmed_at = new Date().toISOString()
+    }
+
+    const { error } = await supabase
+        .from('biens')
+        .update(updatePayload)
+        .eq('id', id)
+        .eq('proprietaire_id', user.id)
+
+    if (error) {
+        console.error('Erreur changerStatutRapideBien:', error)
+        return { success: false, error: 'Impossible de mettre à jour le statut.' }
+    }
+
+    revalidatePath('/mes-annonces')
+    revalidatePath(`/annonce/${id}`)
+    revalidatePath(`/vitrine/${user.id}`)
+    revalidatePath('/recherche')
+    revalidatePath('/')
+
+    return { success: true }
+}
 
 /**
  * Supprime un bien immobilier s'il appartient à l'utilisateur connecté.

@@ -179,38 +179,34 @@ export default async function NouveauBienPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-      <Link
-        href="/mes-annonces"
-        className="text-ardoise-gris hover:text-indigo-principal inline-flex items-center gap-2 text-sm font-bold transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Retour à mes maisons
-      </Link>
+    <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/mes-annonces"
+          className="text-ardoise-gris hover:text-indigo-principal inline-flex items-center gap-2 text-sm font-bold transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Mes annonces
+        </Link>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">
-            Publier une nouvelle annonce
-          </h1>
-          <p className="text-sm text-ardoise-gris mt-1">
-            Remplissez les informations simples ci-dessous pour mettre votre bien en ligne.
-          </p>
-        </div>
         {APP_FREE_MODE ? (
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-emeraude/15 text-emeraude border border-emeraude/25 w-fit shrink-0">
-            <Gift className="w-3.5 h-3.5" /> 100 % Gratuit • Illimité
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emeraude/15 text-emeraude border border-emeraude/25 shrink-0">
+            <Gift className="w-3.5 h-3.5" /> 100 % Gratuit
           </span>
         ) : (
           planActuel.maxBiens !== -1 && (
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-principal border border-indigo-200 w-fit shrink-0">
-              Forfait {planActuel.displayName} : bien {currentCount + 1} / {planActuel.maxBiens}
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-principal border border-indigo-200 shrink-0">
+              {planActuel.displayName} : {currentCount + 1} / {planActuel.maxBiens}
             </span>
           )
         )}
       </div>
 
-      <div className="bg-white p-5 sm:p-8 rounded-3xl shadow-sm border border-slate-200/80">
+      <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">
+        Nouvelle annonce
+      </h1>
+
+      <div className="bg-white p-5 sm:p-8 rounded-3xl shadow-xs border border-slate-200/80">
         <FormulaireBien />
       </div>
     </div>

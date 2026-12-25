@@ -105,8 +105,8 @@ export default function ChampAdresse({
   return (
     <div className="relative" ref={menuRef}>
       <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-ardoise-gris" />
+        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+          <MapPin className="h-4 w-4 text-indigo-principal" />
         </div>
         <input
           type="text"
@@ -116,12 +116,12 @@ export default function ChampAdresse({
             setAfficherSuggestions(true)
           }}
           onFocus={() => setAfficherSuggestions(true)}
-          placeholder="Ex: Rue 10, Dakar..."
-          className="w-full rounded-xl border border-ardoise-gris/20 pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-principal focus:border-transparent transition-all"
+          placeholder="Ex: Sacré-Cœur, Keur Massar, Thiès..."
+          className="w-full rounded-2xl bg-sable-fond/80 border border-slate-200/90 pl-10 pr-10 py-3 text-sm font-semibold text-quasi-noir placeholder:text-ardoise-gris/50 placeholder:font-normal outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10"
         />
         {loading && (
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-            <Loader2 className="h-5 w-5 text-indigo-principal animate-spin" />
+          <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center">
+            <Loader2 className="h-4 w-4 text-indigo-principal animate-spin" />
           </div>
         )}
       </div>

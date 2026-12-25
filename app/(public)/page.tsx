@@ -19,7 +19,9 @@ import {
 import HomeSearchBar from '@/components/HomeSearchBar'
 import BoutonInstaller from '@/components/BoutonInstaller'
 import CarteAnnonce from '@/components/CarteAnnonce'
+import HomeCarteSection from '@/components/HomeCarteSection'
 import { searchBiensPubliques } from '@/lib/services/bien.service'
+import { listerDemandesRecherche } from '@/app/actions/recherches'
 import {
   FadeIn,
   StaggerGroup,
@@ -41,7 +43,10 @@ const VILLES_POPULAIRES = [
 ]
 
 export default async function LandingPage() {
-  const tousLesBiens = await searchBiensPubliques()
+  const [tousLesBiens, { demandes: demandesRecentes }] = await Promise.all([
+    searchBiensPubliques(),
+    listerDemandesRecherche(3),
+  ])
   const biensRecents = tousLesBiens.slice(0, 6)
 
   return (
@@ -305,6 +310,76 @@ export default async function LandingPage() {
         </section>
       )}
 
+      {/* SECTION CARTE GPS INTERACTIVE (Accessible immédiatement sur mobile et ordinateur) */}
+      {tousLesBiens.length > 0 && <HomeCarteSection biens={tousLesBiens} />}
+
+      {/* SECTION AIMANT PROPRIÉTAIRES : CE QUE CHERCHENT LES LOCATAIRES EN CE MOMENT */}
+      {demandesRecentes.length > 0 && (
+        <section className="py-16 bg-sable-fond border-t border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+            <FadeIn>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <span className="inline-block bg-indigo-principal/10 text-indigo-principal font-black px-3 py-1 rounded-full text-xs uppercase tracking-wider mb-2">
+                    Demandes actives au Sénégal
+                  </span>
+                  <h2 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">
+                    Ce que cherchent les locataires en ce moment
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/recherches-locataires#publier"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-principal hover:bg-indigo-800 text-white text-xs font-black shadow-xs transition-colors"
+                  >
+                    <PlusCircle className="w-4 h-4 text-safran-accent" />
+                    Déposer ma recherche
+                  </Link>
+                  <Link
+                    href="/recherches-locataires"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white hover:bg-indigo-50 text-quasi-noir border border-slate-200 text-xs font-black transition-colors"
+                  >
+                    Voir toutes les demandes <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </FadeIn>
+
+            <StaggerGroup stagger={0.08} className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {demandesRecentes.map((d) => (
+                <StaggerItem key={d.id}>
+                  <Link
+                    href="/recherches-locataires"
+                    className="block bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-indigo-principal/30 transition-all h-full"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="bg-indigo-50 text-indigo-principal text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                        {d.transaction === 'location' ? 'Location' : 'Achat'} • {d.typeBien}
+                      </span>
+                      <span className="text-xs font-black text-indigo-principal">
+                        {d.budgetMax.toLocaleString('fr-FR')} F
+                        {d.transaction === 'location' ? '/mois' : ''}
+                      </span>
+                    </div>
+                    <p className="font-display font-black text-quasi-noir text-base flex items-center gap-1.5 mb-1.5">
+                      <MapPin className="w-4 h-4 text-safran-accent shrink-0" />
+                      <span className="truncate">{d.zone}</span>
+                    </p>
+                    {d.precision && (
+                      <p className="text-xs text-ardoise-gris line-clamp-2 mb-3">{d.precision}</p>
+                    )}
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+                      <span className="text-quasi-noir">{d.prenomNom}</span>
+                      <span className="text-indigo-principal">Contacter →</span>
+                    </div>
+                  </Link>
+                </StaggerItem>
+              ))}
+            </StaggerGroup>
+          </div>
+        </section>
+      )}
+
       {/* QUE CHERCHEZ-VOUS ? (Cartes Bento animées + Villes du Sénégal) */}
       <section className="py-18 bg-white border-y border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -349,7 +424,7 @@ export default async function LandingPage() {
               {
                 name: 'Carte GPS interactive',
                 sub: 'Repérez les biens quartier par quartier',
-                href: '/recherche',
+                href: '#carte-interactive',
                 icon: Search,
                 badge: 'Vue Carte',
                 img: '/images/demo/saly-villa-piscine.jpg',

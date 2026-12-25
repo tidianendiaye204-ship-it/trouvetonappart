@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { ArrowLeft, CheckCircle2, AlertCircle, Clock, FileText } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, AlertCircle, Clock, FileText, ClipboardCheck } from 'lucide-react'
 import FormPaiement from './FormPaiement'
 import BoutonSupprimerBail from '@/components/BoutonSupprimerBail'
 import BoutonLienPaiement from '@/components/BoutonLienPaiement'
@@ -60,13 +60,20 @@ export default async function BailDetailsPage({ params }: { params: Promise<{ id
             <h1 className="font-display text-2xl font-black text-quasi-noir mb-1">Détails du Contrat de Location</h1>
             <p className="text-indigo-principal font-bold text-lg">{bail.biens?.titre}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href={`/baux/${bail.id}/contrat`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-principal text-white hover:bg-indigo-800 text-xs font-black shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-principal text-white hover:bg-indigo-800 text-xs font-black shadow-2xs transition-colors"
             >
               <FileText className="w-3.5 h-3.5" />
-              Contrat officiel (PDF)
+              Contrat PDF
+            </Link>
+            <Link
+              href={`/baux/${bail.id}/etat-des-lieux`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-quasi-noir hover:border-indigo-principal/40 hover:text-indigo-principal text-xs font-black shadow-2xs transition-colors"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5 text-indigo-principal" />
+              État des lieux PDF
             </Link>
             <span className={`px-4 py-2 text-xs font-bold rounded-full ${
               bail.statut === 'actif' ? 'bg-emeraude/15 text-emeraude' : 

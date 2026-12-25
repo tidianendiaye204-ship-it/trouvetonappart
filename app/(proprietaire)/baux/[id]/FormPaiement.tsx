@@ -3,12 +3,24 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { PlusCircle, Loader2, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Loader2, Save } from 'lucide-react'
 
-export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string, loyerMensuel: number }) {
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 rounded-2xl bg-sable-fond/80 border border-slate-200/90 text-quasi-noir text-sm font-semibold outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10'
+
+const LABEL_CLASS = 'block text-[11px] font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5'
+
+export default function FormPaiement({
+  bailId,
+  loyerMensuel,
+}: {
+  bailId: string
+  loyerMensuel: number
+}) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [statut, setStatut] = useState<'paye' | 'en_attente' | 'en_retard'>('paye')
   const router = useRouter()
   const supabase = createClient()
 
@@ -21,17 +33,14 @@ export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string,
     setError(null)
     setSuccess(false)
 
-    const form = e.currentTarget
-    const formData = new FormData(form)
-    
+    const formData = new FormData(e.currentTarget)
+
     try {
-      const mois = parseInt(formData.get('mois') as string)
-      const annee = parseInt(formData.get('annee') as string)
+      const mois = parseInt(formData.get('mois') as string, 10)
+      const annee = parseInt(formData.get('annee') as string, 10)
       const montant = parseFloat(formData.get('montant') as string)
-      const statut = formData.get('statut') as string
       const date_paiement = statut === 'paye' ? new Date().toISOString() : null
 
-      // Vérifier si ce mois existe déjà pour ce contrat afin de le mettre à jour plutôt que créer un doublon
       const { data: existing } = await supabase
         .from('paiements')
         .select('id')
@@ -47,21 +56,19 @@ export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string,
           .eq('id', existing.id)
         if (updateErr) throw updateErr
       } else {
-        const { error: insertError } = await supabase
-          .from('paiements')
-          .insert({
-            bail_id: bailId,
-            mois,
-            annee,
-            montant,
-            statut,
-            date_paiement
-          })
+        const { error: insertError } = await supabase.from('paiements').insert({
+          bail_id: bailId,
+          mois,
+          annee,
+          montant,
+          statut,
+          date_paiement,
+        })
         if (insertError) throw insertError
       }
 
       setSuccess(true)
-      setTimeout(() => setSuccess(false), 3000)
+      setTimeout(() => setSuccess(false), 2800)
       router.refresh()
     } catch (err: any) {
       setError(err.message || "Erreur lors de l'enregistrement.")
@@ -71,28 +78,24 @@ export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string,
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-ardoise-gris/15 p-6 shadow-sm">
-      <p className="text-xs text-ardoise-gris mb-4">
-        Quand votre locataire vous paie (par Wave, Orange Money ou en espèces), enregistrez-le ici pour créer son reçu (quittance).
-      </p>
-
+    <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs">
       {error && (
-        <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-xl text-sm font-medium">
+        <div className="mb-4 p-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl text-xs font-bold">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="mb-4 p-3 bg-emeraude/10 text-emeraude rounded-xl text-sm font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" /> Paiement bien enregistré !
+        <div className="mb-4 p-3 bg-emeraude/10 border border-emeraude/25 text-emeraude rounded-2xl text-xs font-black flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" /> Loyer enregistré
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-bold text-quasi-noir mb-1.5">Mois du loyer</label>
-            <select name="mois" defaultValue={moisActuel} className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl text-sm focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all font-medium">
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="col-span-2">
+            <label className={LABEL_CLASS}>Mois</label>
+            <select name="mois" defaultValue={moisActuel} className={`${INPUT_CLASS} cursor-pointer`}>
               <option value="1">Janvier</option>
               <option value="2">Février</option>
               <option value="3">Mars</option>
@@ -108,32 +111,56 @@ export default function FormPaiement({ bailId, loyerMensuel }: { bailId: string,
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-quasi-noir mb-1.5">Année</label>
-            <input type="number" name="annee" defaultValue={anneeActuelle} className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl text-sm focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all font-medium" />
+            <label className={LABEL_CLASS}>Année</label>
+            <input type="number" name="annee" defaultValue={anneeActuelle} className={INPUT_CLASS} />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-quasi-noir mb-1.5">Montant reçu (FCFA)</label>
-          <input type="number" name="montant" defaultValue={loyerMensuel} className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl text-sm focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all font-bold" />
+          <label className={LABEL_CLASS}>Montant</label>
+          <div className="relative">
+            <input
+              type="number"
+              name="montant"
+              defaultValue={loyerMensuel}
+              required
+              className={`${INPUT_CLASS} pr-16 font-black`}
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-indigo-principal bg-indigo-50 px-2 py-0.5 rounded-md pointer-events-none">
+              FCFA
+            </span>
+          </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-quasi-noir mb-1.5">État du paiement</label>
-          <select name="statut" defaultValue="paye" className="w-full px-4 py-2.5 border border-ardoise-gris/30 rounded-xl text-sm focus:ring-2 focus:ring-indigo-principal bg-sable-fond outline-none text-quasi-noir transition-all font-bold">
-            <option value="paye">Payé (Argent reçu)</option>
-            <option value="en_attente">Pas encore payé</option>
-            <option value="en_retard">En retard</option>
-          </select>
+          <label className={LABEL_CLASS}>Statut</label>
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-sable-fond rounded-2xl border border-slate-200/80">
+            {[
+              { id: 'paye' as const, label: 'Payé', activeClass: 'bg-emeraude text-white' },
+              { id: 'en_attente' as const, label: 'Attente', activeClass: 'bg-quasi-noir text-white' },
+              { id: 'en_retard' as const, label: 'Retard', activeClass: 'bg-red-600 text-white' },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStatut(s.id)}
+                className={`py-2 px-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  statut === s.id ? `${s.activeClass} shadow-2xs` : 'text-ardoise-gris hover:text-quasi-noir'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           disabled={loading}
-          className="w-full flex justify-center items-center gap-2 bg-indigo-principal text-white px-4 py-3.5 rounded-2xl font-bold hover:bg-indigo-600 transition-all shadow-md mt-2 disabled:opacity-70 cursor-pointer"
+          className="btn-shimmer w-full flex justify-center items-center gap-2 bg-indigo-principal hover:bg-indigo-800 text-white px-4 py-3.5 rounded-2xl text-sm font-black transition-all shadow-md disabled:opacity-70 cursor-pointer"
         >
-          {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <PlusCircle className="w-5 h-5" />}
-          Enregistrer ce loyer
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Enregistrer
         </button>
       </form>
     </div>

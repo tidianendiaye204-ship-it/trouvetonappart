@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { getBienById } from '@/lib/services/bien.service'
+import { getBienById, getBiensSimilaires } from '@/lib/services/bien.service'
+import CarteAnnonce from '@/components/CarteAnnonce'
 import FormulaireContact from '@/components/FormulaireContact'
 import BoutonSignaler from '@/components/BoutonSignaler'
 import BoutonPartagerNatif from '@/components/BoutonPartagerNatif'
@@ -26,6 +27,7 @@ import {
   FileCheck2,
   KeyRound,
   Wallet,
+  ArrowRight,
 } from 'lucide-react'
 import BadgeConfiance from '@/components/BadgeConfiance'
 import StatutBienBadge from '@/components/StatutBienBadge'
@@ -98,6 +100,8 @@ export default async function AnnoncePage({
   if (!bien) {
     notFound()
   }
+
+  const biensSimilaires = await getBiensSimilaires(bien, 3)
 
   if (bien.statut_moderation === 'suspendu' || bien.statut_moderation === 'rejete') {
     return (
@@ -486,27 +490,39 @@ export default async function AnnoncePage({
                   </p>
                 </div>
 
-                {/* Profil Propriétaire / Agence */}
+                {/* Profil Propriétaire / Agence avec lien vers sa Vitrine publique */}
                 {bien.profiles && (
-                  <div className="mb-6 flex items-center gap-3.5 p-4 rounded-2xl bg-sable-fond border border-slate-200/80">
-                    <div className="w-12 h-12 bg-indigo-principal text-white rounded-2xl flex items-center justify-center text-lg font-black uppercase shrink-0 shadow-sm">
-                      {bien.profiles.nom ? bien.profiles.nom.charAt(0) : 'P'}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="font-bold text-quasi-noir text-base truncate">
-                          {bien.profiles.nom || 'Propriétaire'}
-                        </p>
-                        {bien.profiles.is_verified && (
-                          <span title="Profil vérifié" className="flex shrink-0 text-emeraude">
-                            <CheckCircle2 className="w-4 h-4" />
-                          </span>
-                        )}
+                  <div className="mb-6 p-4 rounded-2xl bg-sable-fond border border-slate-200/80 space-y-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 bg-indigo-principal text-white rounded-2xl flex items-center justify-center text-lg font-black uppercase shrink-0 shadow-sm">
+                        {bien.profiles.nom ? bien.profiles.nom.charAt(0) : 'P'}
                       </div>
-                      <p className="text-xs text-ardoise-gris font-semibold capitalize">
-                        {bien.profiles.type_compte === 'agence' ? 'Agence Immobilière' : 'Propriétaire / Bailleur'}
-                      </p>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-quasi-noir text-base truncate">
+                            {bien.profiles.nom || 'Propriétaire'}
+                          </p>
+                          {bien.profiles.is_verified && (
+                            <span title="Profil vérifié" className="flex shrink-0 text-emeraude">
+                              <CheckCircle2 className="w-4 h-4" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-ardoise-gris font-semibold capitalize">
+                          {bien.profiles.type_compte === 'agence' ? 'Agence Immobilière' : 'Propriétaire / Bailleur'}
+                        </p>
+                      </div>
                     </div>
+
+                    {(bien.proprietaire_id || bien.est_exemple) && (
+                      <Link
+                        href={`/vitrine/${bien.proprietaire_id || 'demo-vitrine'}`}
+                        className="w-full inline-flex items-center justify-between px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200/90 text-xs font-black text-indigo-principal transition-colors"
+                      >
+                        <span>Voir toute la vitrine de ce bailleur</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
                   </div>
                 )}
 
@@ -555,8 +571,8 @@ export default async function AnnoncePage({
                     </div>
                   ) : (
                     <>
-                      <h2 className="text-lg font-black text-quasi-noir mb-4">
-                        Laisser mes coordonnées au propriétaire
+                      <h2 className="font-display text-base font-black text-quasi-noir mb-3">
+                        Demander une visite
                       </h2>
                       <FormulaireContact bienId={bien.id} />
                       <BoutonSignaler bienId={bien.id} />
@@ -567,6 +583,29 @@ export default async function AnnoncePage({
             </FadeIn>
           </div>
         </div>
+
+        {/* BIENS SIMILAIRES */}
+        {biensSimilaires.length > 0 && (
+          <FadeIn delay={0.18} className="mt-14 pt-12 border-t border-slate-200/80">
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">
+                Biens similaires
+              </h2>
+              <Link
+                href={`/recherche?transaction=${bien.transaction}&type=${bien.type}`}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-indigo-principal hover:underline"
+              >
+                Tout voir <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {biensSimilaires.map((similaire) => (
+                <CarteAnnonce key={similaire.id} bien={similaire} />
+              ))}
+            </div>
+          </FadeIn>
+        )}
       </div>
 
       {/* Mobile Sticky CTA (Bottom Bar) */}

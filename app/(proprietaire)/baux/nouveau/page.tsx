@@ -15,32 +15,32 @@ export default async function NouveauBailPage() {
     redirect('/login')
   }
 
-  // Fetch properties and tenants for the dropdowns
-  const { data: biens } = await supabase
-    .from('biens')
-    .select('id, titre, prix')
-    .eq('proprietaire_id', user.id)
-    .order('created_at', { ascending: false })
-
-  const { data: locataires } = await supabase
-    .from('locataires')
-    .select('id, prenom, nom')
-    .eq('proprietaire_id', user.id)
-    .order('created_at', { ascending: false })
+  const [{ data: biens }, { data: locataires }] = await Promise.all([
+    supabase
+      .from('biens')
+      .select('id, titre, prix')
+      .eq('proprietaire_id', user.id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('locataires')
+      .select('id, prenom, nom')
+      .eq('proprietaire_id', user.id)
+      .order('created_at', { ascending: false }),
+  ])
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="mb-6">
-        <Link href="/baux" className="text-ardoise-gris hover:text-quasi-noir flex items-center gap-2 text-sm font-medium w-fit transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Retour aux contrats
-        </Link>
-      </div>
+    <div className="max-w-2xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+      <Link
+        href="/baux"
+        className="text-ardoise-gris hover:text-indigo-principal inline-flex items-center gap-2 text-sm font-bold transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Mes contrats
+      </Link>
 
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-black text-quasi-noir">Nouveau Contrat de Location</h1>
-        <p className="text-ardoise-gris mt-1">Associez un locataire à l'un de vos biens immobiliers.</p>
-      </div>
+      <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">
+        Nouveau contrat de location
+      </h1>
 
       <FormBail biens={biens || []} locataires={locataires || []} />
     </div>

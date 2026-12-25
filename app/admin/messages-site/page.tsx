@@ -1,15 +1,17 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { Mail, CalendarDays, CheckCircle2 } from 'lucide-react'
+import { Mail, CalendarDays, CheckCircle2, Search } from 'lucide-react'
 import type { MessageSite } from '@/types'
 import { revalidatePath } from 'next/cache'
 
 export default async function AdminMessagesSitePage() {
   const supabase = await createClient()
 
-  // Fetch messages
+  // Fetch messages (hors demandes publiques de recherche logement)
   const { data: messages, error } = await supabase
     .from('messages_contact_site')
     .select('*')
+    .neq('sujet', '[DEMANDE_RECHERCHE]')
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -18,14 +20,24 @@ export default async function AdminMessagesSitePage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1 flex items-center gap-2.5">
-          <Mail className="w-7 h-7 text-indigo-principal" />
-          Messages reçus
-        </h1>
-        <p className="text-ardoise-gris text-sm">
-          Visualisez tous les messages envoyés depuis la page de contact du site.
-        </p>
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1 flex items-center gap-2.5">
+            <Mail className="w-7 h-7 text-indigo-principal" />
+            Messages reçus
+          </h1>
+          <p className="text-ardoise-gris text-sm">
+            Messages envoyés depuis la page Aide &amp; Contact.
+          </p>
+        </div>
+
+        <Link
+          href="/recherches-locataires"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-50 text-indigo-principal hover:bg-indigo-principal hover:text-white text-xs font-black transition-colors shrink-0"
+        >
+          <Search className="w-4 h-4" />
+          Gérer les recherches locataires
+        </Link>
       </div>
 
       <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import CarteBienAdmin from '@/components/CarteBienAdmin'
+import CarteVitrinePartage from '@/components/CarteVitrinePartage'
 import { PlusCircle, Home, CheckCircle2, Eye, Star, ArrowLeft, Crown, MessageCircle, Gift } from 'lucide-react'
 import { getBiensProprietaire } from '@/lib/services/bien.service'
 import { getNbBiensSponsorises } from '@/lib/services/sponsoring.service'
@@ -199,6 +200,13 @@ export default async function MesAnnoncesPage() {
           <p className="font-display text-2xl sm:text-3xl font-black text-quasi-noir">{nbBiensSponsorises}</p>
         </Link>
       </div>
+
+      {/* OUTIL DE PARTAGE VITRINE PUBLIQUE & QR CODE */}
+      <CarteVitrinePartage
+        proprietaireId={user.id}
+        nomProprietaire={profile?.nom}
+        nbBiens={biensPublies}
+      />
 
       {/* LISTE DES BIENS */}
       <div>

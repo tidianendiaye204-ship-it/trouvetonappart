@@ -1,8 +1,13 @@
 'use client'
 
-import { Mail, Phone, MapPin, Send } from 'lucide-react'
+import { CheckCircle2, Loader2, Mail, MapPin, MessageCircle, Phone, Send, User } from 'lucide-react'
 import { useState } from 'react'
 import { submitContactSite } from '@/app/actions/contact'
+
+const INPUT_CLASS =
+  'w-full px-4 py-3 rounded-2xl bg-sable-fond/80 border border-slate-200/90 text-quasi-noir text-sm font-semibold placeholder:text-ardoise-gris/50 placeholder:font-normal outline-none transition-all focus:bg-white focus:border-indigo-principal focus:ring-4 focus:ring-indigo-principal/10'
+
+const LABEL_CLASS = 'block text-xs font-black uppercase tracking-wider text-quasi-noir/80 mb-1.5'
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -13,7 +18,7 @@ export default function ContactPage() {
     e.preventDefault()
     setIsSubmitting(true)
     setErrorMsg('')
-    
+
     const formData = new FormData(e.currentTarget)
     const result = await submitContactSite(formData)
 
@@ -30,159 +35,179 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-sable-fond pt-32 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h1 className="text-4xl font-display font-black text-quasi-noir mb-4 tracking-tight">
-            Contactez-<span className="text-indigo-principal">nous</span>
+    <div className="min-h-screen bg-sable-fond pt-28 pb-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="text-center max-w-xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl font-display font-black text-quasi-noir tracking-tight">
+            Aide &amp; <span className="text-indigo-principal">Contact</span>
           </h1>
-          <p className="text-lg text-ardoise-gris">
-            Vous avez une question, une suggestion ou besoin d'assistance ? 
-            N'hésitez pas à nous contacter.
+          <p className="text-sm text-ardoise-gris mt-1.5">
+            Une question ou besoin d&apos;aide pour publier votre bien au Sénégal ?
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
-          {/* Cartes de contact */}
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-ardoise-gris/10 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
-            <div className="w-12 h-12 bg-indigo-principal/10 rounded-xl flex items-center justify-center mb-4">
-              <Mail className="h-6 w-6 text-indigo-principal" />
+        {/* Bandeau direct compact 3 colonnes */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <a
+            href="https://wa.me/221770362616"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-[#25D366] transition-all flex items-center gap-3.5"
+          >
+            <div className="w-11 h-11 bg-[#25D366]/12 text-[#15803d] rounded-xl flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-quasi-noir mb-2">Email</h3>
-            <p className="text-ardoise-gris mb-4 text-sm">Nous vous répondrons dans les plus brefs délais.</p>
-            <a href="mailto:yagoubatoure4@gmail.com" className="text-indigo-principal font-semibold hover:underline">
-              yagoubatoure4@gmail.com
-            </a>
-          </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-ardoise-gris">
+                WhatsApp Direct
+              </p>
+              <p className="text-sm font-black text-quasi-noir truncate">+221 77 036 26 16</p>
+            </div>
+          </a>
 
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-ardoise-gris/10 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
-            <div className="w-12 h-12 bg-indigo-principal/10 rounded-xl flex items-center justify-center mb-4">
-              <Phone className="h-6 w-6 text-indigo-principal" />
+          <a
+            href="tel:+221785161862"
+            className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-indigo-principal/40 transition-all flex items-center gap-3.5"
+          >
+            <div className="w-11 h-11 bg-indigo-50 text-indigo-principal rounded-xl flex items-center justify-center shrink-0">
+              <Phone className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-quasi-noir mb-2">Téléphone</h3>
-            <p className="text-ardoise-gris mb-4 text-sm">Appelez-nous directement pour toute urgence.</p>
-            <div className="flex flex-col gap-2">
-              <a href="tel:+221785161862" className="text-indigo-principal font-semibold hover:underline">
-                +221 78 516 18 62
-              </a>
-              <a href="tel:+221770362616" className="text-indigo-principal font-semibold hover:underline">
-                +221 77 036 26 16
-              </a>
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-ardoise-gris">
+                Appels
+              </p>
+              <p className="text-sm font-black text-quasi-noir truncate">+221 78 516 18 62</p>
             </div>
-          </div>
+          </a>
 
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-ardoise-gris/10 flex flex-col items-center text-center hover:-translate-y-1 transition-transform">
-            <div className="w-12 h-12 bg-indigo-principal/10 rounded-xl flex items-center justify-center mb-4">
-              <MapPin className="h-6 w-6 text-indigo-principal" />
+          <a
+            href="mailto:yagoubatoure4@gmail.com"
+            className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-indigo-principal/40 transition-all flex items-center gap-3.5"
+          >
+            <div className="w-11 h-11 bg-indigo-50 text-indigo-principal rounded-xl flex items-center justify-center shrink-0">
+              <Mail className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-quasi-noir mb-2">Adresse</h3>
-            <p className="text-ardoise-gris mb-4 text-sm">Venez nous rendre visite dans nos locaux.</p>
-            <span className="text-quasi-noir font-medium">
-              Dakar, Sénégal
-            </span>
-          </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-ardoise-gris">
+                Email • Dakar
+              </p>
+              <p className="text-sm font-black text-quasi-noir truncate">
+                yagoubatoure4@gmail.com
+              </p>
+            </div>
+          </a>
         </div>
 
-        {/* Formulaire de contact */}
-        <div className="max-w-3xl mx-auto bg-white rounded-3xl p-8 sm:p-10 shadow-lg border border-ardoise-gris/10">
-          <h2 className="text-2xl font-bold text-quasi-noir mb-6">Envoyez-nous un message</h2>
-          
+        {/* Formulaire épuré */}
+        <div className="bg-white rounded-3xl p-6 sm:p-9 shadow-sm border border-slate-200/80">
           {errorMsg && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-center gap-3">
-              <p className="font-medium">{errorMsg}</p>
+            <div className="mb-5 p-3.5 bg-red-50 border border-red-100 text-red-700 rounded-2xl text-xs font-bold">
+              {errorMsg}
             </div>
           )}
 
           {isSuccess && (
-            <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl flex items-center gap-3">
-              <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-                ✓
-              </div>
-              <p className="font-medium">Votre message a été envoyé avec succès ! Nous vous recontacterons bientôt.</p>
+            <div className="mb-5 p-4 bg-emeraude/10 border border-emeraude/25 text-emeraude rounded-2xl flex items-center gap-2.5 text-sm font-bold">
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              Message envoyé. Nous vous répondrons rapidement.
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="name" className="block text-sm font-semibold text-quasi-noir mb-2">
-                  Nom complet
+                <label htmlFor="name" className={LABEL_CLASS}>
+                  Nom *
                 </label>
-                <input 
-                  type="text" 
-                  id="name" 
-                  name="name" 
-                  required
-                  className="w-full px-4 py-3 rounded-xl border border-ardoise-gris/20 bg-sable-fond/50 focus:bg-white focus:ring-2 focus:ring-indigo-principal focus:border-transparent outline-none transition-all"
-                  placeholder="Ex: Mamadou Ndiaye"
-                />
+                <div className="relative">
+                  <User className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    required
+                    className={`${INPUT_CLASS} pl-10`}
+                    placeholder="Mamadou Ndiaye"
+                  />
+                </div>
               </div>
+
               <div>
-                <label htmlFor="email" className="block text-sm font-semibold text-quasi-noir mb-2">
-                  Adresse email
+                <label htmlFor="email" className={LABEL_CLASS}>
+                  Email *
                 </label>
-                <input 
-                  type="email" 
-                  id="email" 
-                  name="email" 
-                  required
-                  className="w-full px-4 py-3 rounded-xl border border-ardoise-gris/20 bg-sable-fond/50 focus:bg-white focus:ring-2 focus:ring-indigo-principal focus:border-transparent outline-none transition-all"
-                  placeholder="Ex: mamadou@exemple.com"
-                />
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    required
+                    className={`${INPUT_CLASS} pl-10`}
+                    placeholder="mamadou@exemple.com"
+                  />
+                </div>
               </div>
             </div>
 
             <div>
-              <label htmlFor="subject" className="block text-sm font-semibold text-quasi-noir mb-2">
-                Sujet
+              <label htmlFor="subject" className={LABEL_CLASS}>
+                Sujet *
               </label>
-              <select 
-                id="subject" 
-                name="subject" 
+              <select
+                id="subject"
+                name="subject"
                 required
-                className="w-full px-4 py-3 rounded-xl border border-ardoise-gris/20 bg-sable-fond/50 focus:bg-white focus:ring-2 focus:ring-indigo-principal focus:border-transparent outline-none transition-all appearance-none cursor-pointer"
+                defaultValue=""
+                className={`${INPUT_CLASS} cursor-pointer`}
               >
-                <option value="" disabled selected>Sélectionnez un sujet...</option>
+                <option value="" disabled>
+                  Choisir un sujet...
+                </option>
                 <option value="Question sur un bien">Question sur un bien</option>
-                <option value="Problème technique">Problème technique sur le site</option>
-                <option value="Demande de partenariat">Demande de partenariat</option>
-                <option value="Suggestion d'amélioration">Suggestion d'amélioration</option>
-                <option value="Autre">Autre demande</option>
+                <option value="Aide publication">Aide à la publication</option>
+                <option value="Problème technique">Problème technique</option>
+                <option value="Demande de partenariat">Partenariat / Agence</option>
+                <option value="Autre">Autre</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="message" className="block text-sm font-semibold text-quasi-noir mb-2">
-                Message
+              <label htmlFor="message" className={LABEL_CLASS}>
+                Message *
               </label>
-              <textarea 
-                id="message" 
-                name="message" 
-                rows={5}
+              <textarea
+                id="message"
+                name="message"
+                rows={4}
                 required
-                className="w-full px-4 py-3 rounded-xl border border-ardoise-gris/20 bg-sable-fond/50 focus:bg-white focus:ring-2 focus:ring-indigo-principal focus:border-transparent outline-none transition-all resize-none"
-                placeholder="Votre message ici..."
-              ></textarea>
+                className={`${INPUT_CLASS} resize-none`}
+                placeholder="Votre message..."
+              />
             </div>
 
-            <button 
-              type="submit" 
-              disabled={isSubmitting}
-              className="w-full sm:w-auto bg-indigo-principal text-white px-8 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 hover:-translate-y-0.5 transition-all disabled:opacity-70 disabled:hover:translate-y-0 shadow-lg shadow-indigo-principal/30"
-            >
-              {isSubmitting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  Envoyer le message
-                  <Send className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            <div className="flex items-center justify-between gap-4 pt-2">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-ardoise-gris">
+                <MapPin className="w-3.5 h-3.5 text-indigo-principal" /> Dakar, Sénégal
+              </span>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-shimmer w-full sm:w-auto bg-indigo-principal hover:bg-indigo-800 text-white px-7 py-3.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2 transition-all disabled:opacity-70 shadow-lg shadow-indigo-principal/20 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>Envoyer</span>
+                    <Send className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         </div>
-
       </div>
     </div>
   )
