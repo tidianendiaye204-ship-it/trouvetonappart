@@ -8,10 +8,10 @@ import {
   changerPlanUtilisateur,
   reinitialiserMotDePasseUtilisateur,
 } from '@/app/actions/admin'
-import { Shield, User, KeyRound, MessageCircle, Search, CheckCircle2 } from 'lucide-react'
+import { Shield, KeyRound, MessageCircle, Search, CheckCircle2, Phone, Gift } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { normalizeSenegalPhone } from '@/lib/utils/phone'
-import { getPlanDetails } from '@/lib/config/pricing'
+import { APP_FREE_MODE, getPlanDetails } from '@/lib/config/pricing'
 
 export type AdminUserRow = Profile & {
   totalBiens?: number
@@ -127,7 +127,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
   return (
     <div className="space-y-4">
       {/* Barre de recherche par nom ou numéro */}
-      <div className="p-4 border-b border-ardoise-gris/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative max-w-md w-full">
           <Search className="w-4 h-4 text-ardoise-gris absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -135,12 +135,19 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Chercher un propriétaire par nom ou numéro (ex: 77...)"
-            className="w-full pl-10 pr-4 py-2.5 bg-sable-fond border border-ardoise-gris/20 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-principal"
+            className="w-full pl-10 pr-4 py-2.5 bg-sable-fond border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-principal focus:bg-white transition-all"
           />
         </div>
-        <span className="text-xs font-bold text-ardoise-gris">
-          {filteredUsers.length} utilisateur(s)
-        </span>
+        <div className="flex items-center gap-2 justify-between sm:justify-end">
+          {APP_FREE_MODE && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emeraude/15 text-emerald-800">
+              <Gift className="w-3 h-3" /> Mode gratuit actif
+            </span>
+          )}
+          <span className="text-xs font-black text-ardoise-gris">
+            {filteredUsers.length} utilisateur(s)
+          </span>
+        </div>
       </div>
 
       {/* Bannière de confirmation après changement de forfait */}
@@ -152,7 +159,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
               Forfait « {planResult.planDisplay} » activé pour {planResult.nom} !
             </p>
             <p className="text-xs text-indigo-800">
-              Vous pouvez maintenant lui envoyer une confirmation sur WhatsApp en 1 clic.
+              Envoyez-lui une confirmation sur WhatsApp en 1 clic.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -166,7 +173,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                 className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
-                Confirmer sur WhatsApp à {planResult.nom}
+                Confirmer sur WhatsApp
               </a>
             )}
             <button
@@ -181,14 +188,17 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
 
       {/* Bannière de confirmation après réinitialisation de mot de passe */}
       {resetResult && (
-        <div className="mx-4 p-4 bg-green-50 border border-green-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mx-4 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-bold text-green-900 flex items-center gap-2 text-sm">
-              <CheckCircle2 className="w-4 h-4 text-green-600" />
+            <p className="font-bold text-emerald-950 flex items-center gap-2 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emeraude" />
               Mot de passe réinitialisé pour {resetResult.nom} !
             </p>
-            <p className="text-xs text-green-800">
-              Nouveau mot de passe : <strong className="px-2 py-0.5 bg-white rounded border border-green-300">{resetResult.newPass}</strong>
+            <p className="text-xs text-emerald-800">
+              Nouveau mot de passe :{' '}
+              <strong className="px-2 py-0.5 bg-white rounded border border-emerald-300">
+                {resetResult.newPass}
+              </strong>
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -199,15 +209,15 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-colors"
+                className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
-                Envoyer sur WhatsApp à {resetResult.nom}
+                Envoyer sur WhatsApp
               </a>
             )}
             <button
               onClick={() => setResetResult(null)}
-              className="text-xs font-bold text-green-800 hover:underline px-2 py-1"
+              className="text-xs font-bold text-emerald-800 hover:underline px-2 py-1"
             >
               Fermer
             </button>
@@ -215,34 +225,130 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* VUE MOBILE EN CARTES */}
+      <div className="lg:hidden divide-y divide-slate-100 px-3 pb-4">
+        {filteredUsers.map((user) => (
+          <div
+            key={user.id}
+            className={`py-4 space-y-3 ${loadingId === user.id ? 'opacity-50' : ''}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-principal font-black shrink-0">
+                  {(user.nom || 'U').charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-bold text-quasi-noir text-sm truncate">{user.nom}</p>
+                    {user.role === 'admin' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-red-100 text-red-700">
+                        <Shield className="w-2.5 h-2.5" /> ADMIN
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-ardoise-gris">
+                    {user.totalBiens || 0} bien(s) • {user.totalLeads || 0} contact(s)
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                  user.statut_compte === 'actif'
+                    ? 'bg-emeraude/15 text-emeraude'
+                    : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                {user.statut_compte}
+              </span>
+            </div>
+
+            {user.telephone && (
+              <div className="flex gap-2">
+                <a
+                  href={`tel:${user.telephone}`}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-principal text-xs font-bold"
+                >
+                  <Phone className="w-3.5 h-3.5" /> {user.telephone}
+                </a>
+                <a
+                  href={`https://wa.me/${normalizeSenegalPhone(user.telephone).waNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#25D366]/15 text-[#15803d] text-xs font-bold"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                </a>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {user.role === 'proprietaire' && (
+                <select
+                  value={user.plan_nom || 'gratuit'}
+                  onChange={(e) => handlePlanChange(user.id, e.target.value)}
+                  disabled={loadingId === user.id}
+                  className="text-xs font-bold px-2.5 py-2 rounded-xl border border-slate-200 bg-sable-fond text-quasi-noir"
+                >
+                  <option value="gratuit">Gratuit</option>
+                  <option value="solo">Propriétaire 10 (15k)</option>
+                  <option value="pro">Agence Pro 50 (35k)</option>
+                  <option value="business">Grande Agence (90k)</option>
+                </select>
+              )}
+              <button
+                onClick={() => handleResetPassword(user)}
+                disabled={loadingId === user.id}
+                className="flex-1 inline-flex items-center justify-center gap-1 text-xs font-black px-3 py-2 rounded-xl bg-amber-100 text-amber-900"
+              >
+                <KeyRound className="w-3.5 h-3.5" /> Mot de passe
+              </button>
+              <button
+                onClick={() =>
+                  handleStatutChange(user.id, user.statut_compte === 'actif' ? 'suspendu' : 'actif')
+                }
+                disabled={loadingId === user.id}
+                className={`text-xs font-bold px-3 py-2 rounded-xl ${
+                  user.statut_compte === 'actif'
+                    ? 'bg-slate-100 text-slate-700'
+                    : 'bg-emeraude/15 text-emeraude'
+                }`}
+              >
+                {user.statut_compte === 'actif' ? 'Suspendre' : 'Activer'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* VUE DESKTOP EN TABLEAU */}
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-sable-fond/50 text-ardoise-gris text-xs uppercase tracking-wider">
+            <tr className="bg-sable-fond/60 text-ardoise-gris text-xs uppercase tracking-wider">
               <th className="p-4 font-bold">Utilisateur</th>
               <th className="p-4 font-bold">Téléphone / WhatsApp</th>
               <th className="p-4 font-bold">Activité</th>
-              <th className="p-4 font-bold">Plan</th>
+              <th className="p-4 font-bold">Plan (futur)</th>
               <th className="p-4 font-bold">Statut</th>
-              <th className="p-4 font-bold text-right">Actions & Mot de passe</th>
+              <th className="p-4 font-bold text-right">Actions &amp; Mot de passe</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ardoise-gris/10">
+          <tbody className="divide-y divide-slate-100">
             {filteredUsers.map((user) => (
               <tr
                 key={user.id}
-                className={`hover:bg-sable-fond/30 transition-colors ${loadingId === user.id ? 'opacity-50' : ''}`}
+                className={`hover:bg-sable-fond/40 transition-colors ${loadingId === user.id ? 'opacity-50' : ''}`}
               >
                 <td className="p-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-indigo-principal/10 rounded-full flex items-center justify-center text-indigo-principal shrink-0">
-                      <User className="w-5 h-5" />
+                    <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-principal font-black shrink-0">
+                      {(user.nom || 'U').charAt(0).toUpperCase()}
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
                         <p className="font-bold text-quasi-noir">{user.nom}</p>
                         {user.role === 'admin' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-red-700">
                             <Shield className="w-3 h-3" /> ADMIN
                           </span>
                         )}
@@ -255,7 +361,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                 </td>
                 <td className="p-4 text-sm text-quasi-noir">
                   {user.telephone ? (
-                    <a href={`tel:${user.telephone}`} className="font-semibold text-indigo-principal hover:underline">
+                    <a href={`tel:${user.telephone}`} className="font-bold text-indigo-principal hover:underline">
                       {user.telephone}
                     </a>
                   ) : (
@@ -263,8 +369,8 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                   )}
                 </td>
                 <td className="p-4 text-xs text-quasi-noir">
-                  <span className="font-bold">{user.totalBiens || 0}</span> maison(s) •{' '}
-                  <span className="font-bold text-emeraude">{user.totalLeads || 0}</span> contact(s)
+                  <span className="font-black">{user.totalBiens || 0}</span> maison(s) •{' '}
+                  <span className="font-black text-emeraude">{user.totalLeads || 0}</span> contact(s)
                 </td>
                 <td className="p-4">
                   {user.role === 'proprietaire' ? (
@@ -272,7 +378,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                       value={user.plan_nom || 'gratuit'}
                       onChange={(e) => handlePlanChange(user.id, e.target.value)}
                       disabled={loadingId === user.id}
-                      className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-ardoise-gris/20 bg-white text-quasi-noir focus:outline-none focus:ring-2 focus:ring-indigo-principal"
+                      className="text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-quasi-noir focus:outline-none focus:ring-2 focus:ring-indigo-principal"
                     >
                       <option value="gratuit">Gratuit (3 biens)</option>
                       <option value="solo">Propriétaire 10 biens (15k)</option>
@@ -285,32 +391,32 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                 </td>
                 <td className="p-4">
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-black uppercase ${
                       user.statut_compte === 'actif'
-                        ? 'bg-emeraude/10 text-emeraude'
-                        : 'bg-ardoise-gris/20 text-ardoise-gris'
+                        ? 'bg-emeraude/15 text-emeraude'
+                        : 'bg-slate-200 text-slate-600'
                     }`}
                   >
-                    {user.statut_compte.toUpperCase()}
+                    {user.statut_compte}
                   </span>
                 </td>
                 <td className="p-4 text-right">
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-1.5">
                     <button
                       onClick={() => handleResetPassword(user)}
                       disabled={loadingId === user.id}
-                      className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 transition-colors"
                       title="Changer le mot de passe et l'envoyer sur WhatsApp"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
-                      Nouveau mot de passe
+                      Mot de passe
                     </button>
 
                     {user.statut_compte === 'actif' ? (
                       <button
                         onClick={() => handleStatutChange(user.id, 'suspendu')}
                         disabled={loadingId === user.id}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-ardoise-gris/10 text-ardoise-gris hover:bg-ardoise-gris hover:text-white transition-colors"
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-700 hover:text-white transition-colors"
                       >
                         Suspendre
                       </button>
@@ -318,7 +424,7 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                       <button
                         onClick={() => handleStatutChange(user.id, 'actif')}
                         disabled={loadingId === user.id}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-emeraude/10 text-emeraude hover:bg-emeraude hover:text-white transition-colors"
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-emeraude/15 text-emeraude hover:bg-emeraude hover:text-white transition-colors"
                       >
                         Activer
                       </button>
@@ -328,9 +434,9 @@ export default function ClientUsersTable({ initialUsers }: { initialUsers: Admin
                       <button
                         onClick={() => handleRoleChange(user.id, 'admin')}
                         disabled={loadingId === user.id}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
                       >
-                        Passer Admin
+                        Admin
                       </button>
                     )}
                   </div>

@@ -20,12 +20,12 @@ export default async function AdminSignalementsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-black text-quasi-noir mb-2">Signalements</h1>
-        <p className="text-ardoise-gris">Gérez les rapports de la communauté concernant les annonces.</p>
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1">Signalements</h1>
+        <p className="text-ardoise-gris text-sm">Gérez les alertes et rapports de la communauté concernant les annonces.</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-lg border-0 overflow-hidden p-2">
+      <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
         <ClientSignalementsTable initialSignalements={signalements as Signalement[]} />
       </div>
     </div>

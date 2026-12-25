@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { User, Phone, Mail, Save, ArrowLeft, LogOut, CheckCircle, Lock, Eye, EyeOff, Crown, MessageCircle } from 'lucide-react'
+import { User, Phone, Mail, Save, ArrowLeft, LogOut, CheckCircle, Lock, Eye, EyeOff, Crown, MessageCircle, Gift } from 'lucide-react'
 import Link from 'next/link'
 import { PHONE_EMAIL_DOMAIN } from '@/lib/utils/phone'
-import { getPlanDetails } from '@/lib/config/pricing'
+import { APP_FREE_MODE, getPlanDetails } from '@/lib/config/pricing'
 
 const ADMIN_WHATSAPP = '221770362616'
 
@@ -304,52 +304,84 @@ export default function ProfilPage() {
       </form>
 
       {/* Section Mon Forfait & Abonnement */}
-      {(() => {
-        const planInfo = getPlanDetails(planNom)
-        const waUpgrade = `Bonjour Admin TrouveTonAppart 👋\n\nMon compte (${nom}${telephone ? ` - ${telephone}` : ''}) utilise actuellement ${nbBiens} bien(s) sur mon forfait *${planInfo.displayName}*.\nJe souhaite passer à un abonnement mensuel supérieur par Wave ou Orange Money.`
-        return (
-          <div className="mt-6 bg-indigo-50/50 rounded-3xl shadow-sm border border-indigo-200 p-6 sm:p-8 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white text-indigo-principal rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 shadow-2xs">
-                  <Crown className="w-6 h-6 text-safran-accent" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold uppercase text-indigo-principal">Mon Forfait Actuel</span>
-                  <h3 className="font-display font-black text-quasi-noir text-xl">
-                    {planInfo.displayName}
-                  </h3>
-                </div>
+      {APP_FREE_MODE ? (
+        <div className="mt-6 bg-linear-to-r from-emerald-50 to-teal-50/70 rounded-3xl shadow-sm border border-emeraude/25 p-6 sm:p-8 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-emeraude text-white rounded-2xl flex items-center justify-center shrink-0 shadow-sm">
+                <Gift className="w-6 h-6" />
               </div>
-              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-black bg-white text-quasi-noir border border-indigo-200 w-fit">
-                {planInfo.maxBiens === -1 ? `${nbBiens} bien(s) • Illimité` : `${nbBiens} / ${planInfo.maxBiens} biens utilisés`}
-              </span>
+              <div>
+                <span className="text-xs font-black uppercase text-emerald-700">Accès Actuel</span>
+                <h3 className="font-display font-black text-quasi-noir text-xl">
+                  100 % Gratuit • Tous les outils inclus
+                </h3>
+              </div>
             </div>
-            <p className="text-sm text-quasi-noir/80">
-              {planInfo.name === 'gratuit'
-                ? 'Vos 3 premiers biens sont 100% gratuits. Pour publier plus de 3 biens (jusqu\'à 10 ou 50 biens), activez un forfait mensuel par Wave ou Orange Money.'
-                : `Votre abonnement ${planInfo.displayName} est actif (${planInfo.priceMonthly.toLocaleString('fr-SN')} FCFA / mois).`}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(waUpgrade)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white px-5 py-2.5 text-sm font-bold shadow-sm transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Changer de forfait sur WhatsApp
-              </a>
-              <Link
-                href="/tarifs"
-                className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-slate-50 text-quasi-noir border border-ardoise-gris/20 px-5 py-2.5 text-sm font-bold transition-colors"
-              >
-                Voir tous les forfaits
-              </Link>
-            </div>
+            <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-black bg-white text-emerald-800 border border-emerald-200 w-fit">
+              {nbBiens} bien{nbBiens > 1 ? 's' : ''} • Illimité
+            </span>
           </div>
-        )
-      })()}
+          <p className="text-sm text-emerald-900/80 leading-relaxed">
+            Actuellement, vous bénéficiez gratuitement de toutes les fonctionnalités : annonces illimitées, gestion des locataires, suivi des loyers, rappels WhatsApp et reçus officiels avec cachet.
+          </p>
+          <div className="pt-1">
+            <Link
+              href="/tarifs"
+              className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 px-5 py-2.5 text-sm font-bold transition-colors"
+            >
+              Découvrir nos futurs forfaits
+            </Link>
+          </div>
+        </div>
+      ) : (
+        (() => {
+          const planInfo = getPlanDetails(planNom)
+          const waUpgrade = `Bonjour Admin TrouveTonAppart 👋\n\nMon compte (${nom}${telephone ? ` - ${telephone}` : ''}) utilise actuellement ${nbBiens} bien(s) sur mon forfait *${planInfo.displayName}*.\nJe souhaite passer à un abonnement mensuel supérieur par Wave ou Orange Money.`
+          return (
+            <div className="mt-6 bg-indigo-50/50 rounded-3xl shadow-sm border border-indigo-200 p-6 sm:p-8 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-white text-indigo-principal rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 shadow-2xs">
+                    <Crown className="w-6 h-6 text-safran-accent" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase text-indigo-principal">Mon Forfait Actuel</span>
+                    <h3 className="font-display font-black text-quasi-noir text-xl">
+                      {planInfo.displayName}
+                    </h3>
+                  </div>
+                </div>
+                <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-black bg-white text-quasi-noir border border-indigo-200 w-fit">
+                  {planInfo.maxBiens === -1 ? `${nbBiens} bien(s) • Illimité` : `${nbBiens} / ${planInfo.maxBiens} biens utilisés`}
+                </span>
+              </div>
+              <p className="text-sm text-quasi-noir/80">
+                {planInfo.name === 'gratuit'
+                  ? 'Vos 3 premiers biens sont 100% gratuits. Pour publier plus de 3 biens (jusqu\'à 10 ou 50 biens), activez un forfait mensuel par Wave ou Orange Money.'
+                  : `Votre abonnement ${planInfo.displayName} est actif (${planInfo.priceMonthly.toLocaleString('fr-SN')} FCFA / mois).`}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(waUpgrade)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white px-5 py-2.5 text-sm font-bold shadow-sm transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Changer de forfait sur WhatsApp
+                </a>
+                <Link
+                  href="/tarifs"
+                  className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-slate-50 text-quasi-noir border border-ardoise-gris/20 px-5 py-2.5 text-sm font-bold transition-colors"
+                >
+                  Voir tous les forfaits
+                </Link>
+              </div>
+            </div>
+          )
+        })()
+      )}
 
       {/* Section Vérification (Machine de Confiance) */}
       <div className="mt-6 bg-white rounded-3xl shadow-sm border border-ardoise-gris/10 p-6 sm:p-8">

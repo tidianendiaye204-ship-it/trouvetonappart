@@ -18,17 +18,17 @@ export default async function AdminMessagesSitePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-black text-quasi-noir mb-2 flex items-center gap-3">
-          <Mail className="w-8 h-8 text-indigo-principal" />
-          Messages du Site
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1 flex items-center gap-2.5">
+          <Mail className="w-7 h-7 text-indigo-principal" />
+          Messages reçus
         </h1>
-        <p className="text-ardoise-gris">
+        <p className="text-ardoise-gris text-sm">
           Visualisez tous les messages envoyés depuis la page de contact du site.
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-lg border border-ardoise-gris/10 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-max">
             <thead>

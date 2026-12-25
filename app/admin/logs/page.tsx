@@ -20,12 +20,12 @@ export default async function AdminLogsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-black text-quasi-noir mb-2">Logs d'Administration</h1>
-        <p className="text-ardoise-gris">Historique inaltérable des 100 dernières actions effectuées par les administrateurs.</p>
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1">Historique Admin</h1>
+        <p className="text-ardoise-gris text-sm">Journal inaltérable des 100 dernières actions effectuées par les administrateurs.</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-lg border-0 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div className="overflow-x-auto p-4">
           <table className="w-full text-left border-collapse">
             <thead>

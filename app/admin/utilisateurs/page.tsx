@@ -33,7 +33,11 @@ export default async function AdminUsersPage() {
     .order('created_at', { ascending: false })
 
   if (error) {
-    return <div>Erreur lors du chargement des utilisateurs : {error.message}</div>
+    return (
+      <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-2xl">
+        Erreur lors du chargement des utilisateurs : {error.message}
+      </div>
+    )
   }
 
   const { data: leads } = await supabase
@@ -58,17 +62,17 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-black text-quasi-noir mb-2 flex items-center gap-3">
-          <Users className="w-8 h-8 text-indigo-principal" />
-          Gestion des Propriétaires & Utilisateurs
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1 flex items-center gap-2.5">
+          <Users className="w-7 h-7 text-indigo-principal" />
+          Propriétaires &amp; Comptes
         </h1>
-        <p className="text-ardoise-gris">
-          Recherchez un propriétaire par son numéro, gérez son abonnement ou réinitialisez son mot de passe en 1 clic pour le lui envoyer sur WhatsApp.
+        <p className="text-ardoise-gris text-sm">
+          Recherchez un propriétaire par son nom ou numéro (+221) et réinitialisez son mot de passe en 1 clic pour l&apos;envoyer sur WhatsApp.
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-lg border border-ardoise-gris/10 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
         <ClientUsersTable initialUsers={rows} />
       </div>
     </div>

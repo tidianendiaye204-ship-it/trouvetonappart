@@ -31,13 +31,13 @@ export default async function AnalyticsDashboard() {
   const botsBlocked = eventsList.filter(e => e.event_type === 'bot_blocked').length
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-black text-quasi-noir mb-2 flex items-center gap-3">
-          <BarChart3 className="w-8 h-8 text-indigo-principal" />
-          Business Analytics
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-quasi-noir mb-1 flex items-center gap-2.5">
+          <BarChart3 className="w-7 h-7 text-indigo-principal" />
+          Statistiques &amp; Performance
         </h1>
-        <p className="text-ardoise-gris">Suivez les indicateurs clés de performance du SaaS.</p>
+        <p className="text-ardoise-gris text-sm">Suivez les indicateurs clés d&apos;activité de la plateforme.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

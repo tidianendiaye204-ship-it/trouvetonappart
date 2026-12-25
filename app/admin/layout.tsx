@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import AdminNav from '@/components/AdminNav'
 
 export const metadata = {
-  title: 'Administration | TrouveTonAppartement',
+  title: 'Administration | TrouveTonAppart',
 }
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     redirect('/login')
   }
 
-  const { data: profile, error } = await supabase
+  const { data: profile } = await supabase
     .from('profiles')
     .select('role, statut_compte')
     .eq('id', user.id)
@@ -29,8 +29,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="min-h-screen bg-sable-fond flex flex-col md:flex-row">
       <AdminNav />
       {/* Contenu principal */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <div className="max-w-6xl mx-auto">
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto min-w-0">
+        <div className="max-w-7xl mx-auto">
           {children}
         </div>
       </main>

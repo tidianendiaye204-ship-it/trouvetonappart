@@ -8,7 +8,9 @@ import MobileTabBar from '@/components/MobileTabBar'
 import AppLayoutWrapper from '@/components/AppLayoutWrapper'
 
 export const viewport: Viewport = {
-  themeColor: '#4F46E5',
+  themeColor: '#1E299B',
+  width: 'device-width',
+  initialScale: 1,
 }
 
 export const metadata: Metadata = {
@@ -69,7 +71,7 @@ export default function RootLayout({
           }
         `}} />
       </head>
-      <body className="flex flex-col min-h-screen font-body bg-sable-fond text-quasi-noir pb-16 md:pb-0 overflow-x-hidden">
+      <body className="flex flex-col min-h-screen font-body bg-sable-fond text-quasi-noir pb-20 md:pb-0 overflow-x-hidden selection:bg-indigo-principal/15 selection:text-indigo-principal">
         <AppLayoutWrapper
           navbar={<Navbar />}
           footer={
@@ -110,7 +112,7 @@ export default function RootLayout({
                   "logo": "https://trouvetonappart.com/icon.svg",
                   "contactPoint": {
                     "@type": "ContactPoint",
-                    "telephone": "+221770000000",
+                    "telephone": "+221770362616",
                     "contactType": "customer service",
                     "areaServed": "SN",
                     "availableLanguage": "French"
